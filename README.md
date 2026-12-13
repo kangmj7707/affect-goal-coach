@@ -2,8 +2,8 @@
 > **2026학년도 2학기 감성컴퓨팅 기말 프로젝트**  
 > 실시간 안면 표정·집중도 분석과 Russell 2D 정서 모델, 최신 LLM(Gemini 2.5 Flash)을 결합한 **멀티모달 웹 기반 능동적 정서 인터랙션 AI 목표 코치**
 
-- 🔗 **웹 배포 URL (GitHub Pages):** [웹 애플리케이션 바로가기](여기에_GitHub_Pages_주소_붙여넣기)
-- 🎬 **시연 영상 링크:** [시연 영상 보러가기](https://youtu.be/BtVWAVoWStQ)
+- 🔗 **웹 배포 URL (GitHub Pages):** https://kangmj7707.github.io/affect-goal-coach/
+- 🎬 **시연 영상 링크:** https://youtu.be/BtVWAVoWStQ
 
 ---
 
