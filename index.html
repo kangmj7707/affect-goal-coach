@@ -1,0 +1,3388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>어제보다 더 나은 오늘을 향해 | 멀티모달 정서 인터랙션 AI</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts (Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(10px);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.8);
+      border-radius: 9999px;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+    .breathing-circle {
+      transition: transform 1s ease-in-out, background-color 1s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header & Ethics/API Control Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/95 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            Affective Loop AI
+          </span>
+          <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">
+            어제보다 더 나은 오늘을 향해
+          </h1>
+        </div>
+      </div>
+
+      <!-- Controls & Ethics Badges -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Gemini API Key -->
+        <div class="flex items-center bg-slate-800/90 border border-slate-700 rounded-lg px-2 py-1">
+          <span class="text-xs text-slate-400 mr-1.5 font-medium">Gemini API:</span>
+          <input id="apiKeyInput" type="password" placeholder="AIzaSy... (미입력 시 데모모드)"
+            class="bg-transparent text-xs text-slate-200 focus:outline-none w-36 sm:w-44" />
+          <button onclick="saveApiKey()" class="ml-1.5 px-2 py-0.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium rounded transition">
+            저장
+          </button>
+        </div>
+
+        <!-- Demo Mode Toggle -->
+        <label class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1 cursor-pointer select-none">
+          <input id="demoModeToggle" type="checkbox" checked onchange="toggleDemoMode()" class="rounded text-emerald-500 focus:ring-0" />
+          <span id="demoModeLabel" class="text-xs font-medium text-emerald-400">데모 모드 ON</span>
+        </label>
+
+        <!-- CSV Export -->
+        <button onclick="exportTimelineCSV()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-slate-200 transition flex items-center gap-1">
+          <span>📥 CSV 로그</span>
+        </button>
+
+        <!-- On-Device Ethics Badge -->
+        <span title="웹캠 영상 및 얼굴 랜드마크 데이터는 외부 서버로 전송되지 않고 브라우저 내부 메모리에서만 연산됩니다."
+          class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 cursor-help">
+          🔒 On-Device 생체보호
+        </span>
+
+        <!-- Medical Disclaimer Badge -->
+        <span title="본 시스템은 자기주도 목표 관리와 정서 환기를 돕는 보조 도구이며, 전문 의료·심리 상담을 대체할 수 없습니다."
+          class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 cursor-help">
+          ⚕️ 전문 상담 대체 불가
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Grid -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT COLUMN (6 cols): Webcam Vision + 2D Map & Yesterday Comparison + Goal Tasks & Pomodoro -->
+    <div class="lg:col-span-6 flex flex-col gap-5">
+
+      <!-- 1. Real-time Facial Emotion & Focus Recognition -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+              1. 실시간 안면 감정 및 집중도 인식
+            </h2>
+            <p class="text-xs text-slate-400">MediaPipe 468 랜드마크·시선·눈 깜빡임 기반 실시간 컨디션 및 집중도 정량화</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="calibrateBaseline()" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-medium transition">
+              🎯 기준선 보정
+            </button>
+            <button id="webcamBtn" onclick="toggleWebcam()" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium transition">
+              📷 웹캠 켜기
+            </button>
+            <button onclick="enableSimulationMode()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs font-medium transition">
+              🎛️ 시뮬레이션
+            </button>
+          </div>
+        </div>
+
+        <!-- Video + Overlay Canvas + Live Metrics -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+          <!-- Camera Box -->
+          <div class="xl:col-span-7 flex flex-col gap-2">
+            <div id="cameraContainer" class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-[4/3] w-full">
+              <div id="cameraFrameWrapper" class="absolute inset-0 w-full h-full transition-transform duration-150 origin-center">
+                <video id="webcamVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain transform -scale-x-100 hidden"></video>
+                <canvas id="landmarkCanvas" width="480" height="360" class="absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
+              </div>
+
+              <!-- Subtle Center Guide Crosshair -->
+              <div class="absolute inset-y-0 left-1/2 w-px bg-sky-400/15 pointer-events-none"></div>
+
+              <!-- Top HUD -->
+              <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[11px] pointer-events-none">
+                <span id="visionSourceBadge" class="px-2 py-0.5 rounded bg-slate-900/85 text-sky-300 border border-sky-500/30 font-medium">
+                  시뮬레이션 분석 중 · 468 Landmarks
+                </span>
+                <span id="pomodoroVisionBadge" class="hidden px-2 py-0.5 rounded bg-rose-500/90 text-white font-semibold animate-pulse">
+                  ● 포모도로 집중 추적 중
+                </span>
+              </div>
+
+              <!-- Bottom Detected State Overlay -->
+              <div class="absolute bottom-2.5 left-2.5 right-2.5 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span id="detectedEmoji" class="text-xl">😌</span>
+                  <div>
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">Detected Affective State</div>
+                    <div id="detectedStateText" class="text-sm font-bold text-white">평온 / 안정</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-slate-400">집중도 지수</div>
+                  <div id="focusScoreHud" class="text-base font-extrabold text-sky-400">78%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera Framing / Horizontal Center Adjustment Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px]">
+              <div class="flex items-center gap-1.5 flex-1 min-w-[170px]">
+                <span class="text-slate-400 shrink-0">↔ 화면 좌우 보정:</span>
+                <input id="camPanSlider" type="range" min="-25" max="25" value="0"
+                  oninput="setCameraPan(this.value)"
+                  class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+                <span id="camPanValue" class="font-mono text-sky-300 w-9 text-right shrink-0">0%</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button id="autoCenterBtn" onclick="toggleAutoCenterFace()"
+                  class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-medium transition">
+                  🎯 얼굴 자동중앙
+                </button>
+                <button onclick="resetCameraPan()"
+                  class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                  초기화
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Affective Metrics + Focus Gauge -->
+          <div class="xl:col-span-5 min-w-0 flex flex-col gap-2.5">
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">😴 지침 / 피로</span>
+                  <span id="valFatigue" class="font-semibold text-indigo-300">15%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barFatigue" class="h-full bg-indigo-400 transition-all duration-300" style="width: 15%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">✨ 활력 / 기쁨</span>
+                  <span id="valVitality" class="font-semibold text-emerald-300">35%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barVitality" class="h-full bg-emerald-400 transition-all duration-300" style="width: 35%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">😰 긴장 / 불안</span>
+                  <span id="valTension" class="font-semibold text-amber-300">12%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barTension" class="h-full bg-amber-400 transition-all duration-300" style="width: 12%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">🌿 평온 / 안정</span>
+                  <span id="valCalm" class="font-semibold text-sky-300">76%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barCalm" class="h-full bg-sky-400 transition-all duration-300" style="width: 76%"></div>
+                </div>
+              </div>
+
+              <div class="pt-1.5 border-t border-slate-800">
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-cyan-300">🎯 실시간 집중도 (시선·눈깜빡임)</span>
+                  <span id="valFocus" class="font-bold text-cyan-300">78%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="barFocus" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-300" style="width: 78%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Simulation Presets -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80">
+          <div class="text-[11px] text-slate-400 mb-2">표정·컨디션 상태 프리셋 테스트 (피로/긴장 → 평온/활력 전환 시 정서 회복탄력성 자동 측정):</div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button onclick="applyEmotionPreset('vitality')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-emerald-900/40 border border-slate-700 hover:border-emerald-500/50 text-xs text-center transition">
+              <div>✨</div>
+              <div class="font-medium text-slate-200 mt-0.5">활력/기쁨</div>
+            </button>
+            <button onclick="applyEmotionPreset('fatigue')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-indigo-900/40 border border-slate-700 hover:border-indigo-500/50 text-xs text-center transition">
+              <div>😴</div>
+              <div class="font-medium text-slate-200 mt-0.5">지침/피로</div>
+            </button>
+            <button onclick="applyEmotionPreset('tension')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-amber-900/40 border border-slate-700 hover:border-amber-500/50 text-xs text-center transition">
+              <div>😰</div>
+              <div class="font-medium text-slate-200 mt-0.5">긴장/불안</div>
+            </button>
+            <button onclick="applyEmotionPreset('calm')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-sky-900/40 border border-slate-700 hover:border-sky-500/50 text-xs text-center transition">
+              <div>🌿</div>
+              <div class="font-medium text-slate-200 mt-0.5">평온/안정</div>
+            </button>
+            <button onclick="applyEmotionPreset('distracted')" class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-rose-900/40 border border-slate-700 hover:border-rose-500/50 text-xs text-center transition">
+              <div>😵</div>
+              <div class="font-medium text-slate-200 mt-0.5">집중 저하</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Russell 2D Valence-Arousal Model + Yesterday vs Today & Resilience -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+              2. Russell 2D 정서 모델 &amp; ‘어제의 나’ 대비 회복탄력성
+            </h2>
+            <p class="text-xs text-slate-400">어제 정서 궤적(Ghost Trail) 오버레이 비교 및 부정 정서 복귀 속도 기반 회복탄력성 측정</p>
+          </div>
+          <div class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono">
+            <span class="text-sky-400">V: <span id="valenceBadge">+0.32</span></span>
+            <span class="text-slate-600 mx-1.5">|</span>
+            <span class="text-emerald-400">A: <span id="arousalBadge">-0.15</span></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <!-- 2D Canvas with Ghost Trail Legend -->
+          <div class="sm:col-span-6 flex flex-col items-center">
+            <canvas id="vaCanvas" width="244" height="244" class="rounded-xl border border-slate-800 bg-slate-950"></canvas>
+            <div class="flex items-center justify-center gap-3 mt-2 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1">
+                <span class="w-3 h-0.5 bg-sky-400 inline-block"></span> 오늘의 궤적
+              </span>
+              <span class="flex items-center gap-1">
+                <span class="w-3 h-0.5 border-t-2 border-dashed border-fuchsia-400/80 inline-block"></span> 어제의 나 (Ghost)
+              </span>
+            </div>
+          </div>
+
+          <!-- Quadrant + V/A Bars -->
+          <div class="sm:col-span-6 space-y-2.5">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="text-[11px] text-slate-400">현재 정서 사분면 (Quadrant)</div>
+              <div id="quadrantLabel" class="text-sm font-bold text-emerald-400 mt-0.5">
+                제4사분면: 평온 / 이완 (+V, -A)
+              </div>
+              <p id="quadrantDesc" class="text-xs text-slate-400 mt-1">
+                심리적으로 안정되어 꾸준한 루틴 수행에 적합한 상태입니다.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Valence (부정 -1.0 ~ +1.0 긍정)</span>
+                  <span id="valenceVal" class="font-mono text-sky-400">+0.32</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="valenceBar" class="h-full bg-sky-400 transition-all duration-300" style="width: 66%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="text-slate-300">Arousal (이완 -1.0 ~ +1.0 각성)</span>
+                  <span id="arousalVal" class="font-mono text-emerald-400">-0.15</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div id="arousalBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 42.5%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Yesterday vs Today Comparison & Emotional Resilience Panel -->
+        <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-white">🪞 어제의 나 vs 오늘의 나 성장 비교</span>
+              <span id="yesterdayBaselineTag" class="px-2 py-0.5 rounded text-[10px] bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
+                어제 기준: V +0.08 · 집중 66%
+              </span>
+            </div>
+            <button onclick="saveTodayAsYesterdaySnapshot()" title="현재 오늘의 정서·집중·회복탄력성 지표를 다음 비교를 위한 '어제의 나' 기준으로 저장합니다"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 border border-slate-700 transition">
+              💾 오늘을 '어제 기준'으로 스냅샷 저장
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Metric 1: Valence Delta -->
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div class="text-[10px] text-slate-400">긍정 정서 (Valence)</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="cmpValenceToday" class="text-sm font-extrabold text-white">+0.32</span>
+                <span id="cmpValenceDelta" class="text-[11px] font-bold text-emerald-400">+0.24 ↑</span>
+              </div>
+              <div id="cmpValenceSub" class="text-[10px] text-slate-500 mt-0.5">어제 +0.08 대비</div>
+            </div>
+
+            <!-- Metric 2: Focus Delta -->
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div class="text-[10px] text-slate-400">집중도 지수</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="cmpFocusToday" class="text-sm font-extrabold text-white">78%</span>
+                <span id="cmpFocusDelta" class="text-[11px] font-bold text-emerald-400">+12% ↑</span>
+              </div>
+              <div id="cmpFocusSub" class="text-[10px] text-slate-500 mt-0.5">어제 66% 대비</div>
+            </div>
+
+            <!-- Metric 3: Achievement Delta -->
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div class="text-[10px] text-slate-400">목표 달성도</div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="cmpAchToday" class="text-sm font-extrabold text-white">0%</span>
+                <span id="cmpAchDelta" class="text-[11px] font-bold text-slate-400">-50%</span>
+              </div>
+              <div id="cmpAchSub" class="text-[10px] text-slate-500 mt-0.5">어제 50% 대비</div>
+            </div>
+
+            <!-- Metric 4: Emotional Resilience -->
+            <div class="p-2.5 rounded-xl bg-gradient-to-br from-emerald-950/50 to-slate-950 border border-emerald-500/30">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold text-emerald-300">🛡️ 정서 회복탄력성</span>
+                <span id="resilienceStateDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              </div>
+              <div class="flex items-baseline justify-between mt-1">
+                <span id="resilienceScoreText" class="text-sm font-extrabold text-emerald-300">78점</span>
+                <span id="resilienceDeltaText" class="text-[11px] font-bold text-emerald-400">+6점 ↑</span>
+              </div>
+              <div id="resilienceSpeedText" class="text-[10px] text-slate-400 mt-0.5">회복 속도: 안정 유지 중</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Personalized Goal Tasks & Webcam-Linked Pomodoro -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              3. 개인별 목표 과제 &amp; 웹캠 집중 분석 포모도로
+            </h2>
+            <p class="text-xs text-slate-400">목표 분야·현재 수행 한계치 분석 후 맞춤형 일일·주간·월간 과제 및 난이도 조율</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="goalDomainBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40">
+              분야 분석됨
+            </span>
+            <span id="capacityBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+              현재 기준 반영
+            </span>
+            <span id="goalDayBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+              ⏳ 목표 미설정
+            </span>
+            <span id="difficultyBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+              📘 기본 모드
+            </span>
+          </div>
+        </div>
+
+        <!-- Final Goal & Step Goal Setup -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <label for="bigGoalInput" class="text-[11px] font-medium text-slate-300 block mb-1">🏆 최종 목표</label>
+            <input id="bigGoalInput" type="text" value=""
+              placeholder="예: 정보처리기사 취득 / 팔굽혀펴기 100개 / 다이아 티어"
+              onblur="onGoalFieldFinished()"
+              onkeypress="if(event.key==='Enter'){ this.blur(); }"
+              class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <label for="smallGoalInput" class="text-[11px] font-medium text-slate-300 block mb-1">🚩 단계 목표</label>
+            <input id="smallGoalInput" type="text" value=""
+              placeholder="예: 기출 5개년 완독 / 연속 50개 돌파 / 플래티넘 승급"
+              onblur="onGoalFieldFinished()"
+              onkeypress="if(event.key==='Enter'){ this.blur(); }"
+              class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+
+        <!-- Goal Action & Day Counter Bar -->
+        <div class="bg-slate-900/75 border border-slate-800 rounded-xl px-3 py-2 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-400">📅</span>
+            <span id="goalDaySummaryText" class="text-slate-300">
+              목표를 입력하면 분야를 자동 분석해 오늘부터 <strong class="text-sky-300">1일차</strong> 맞춤 <strong class="text-sky-300">일일 과제</strong>를 생성합니다.
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="onGoalFieldFinished(true)" class="px-2.5 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition">
+              ✅ 목표 적용
+            </button>
+            <label for="goalStartDateInput" class="text-[11px] text-slate-400 ml-1">시작일:</label>
+            <input id="goalStartDateInput" type="date"
+              onchange="updateGoalStartDate(this.value)"
+              class="bg-slate-950 border border-slate-700 rounded-md px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus:border-sky-500" />
+            <button onclick="resetGoalsAndTasks()" title="목표·과제·진행 일수 전체 초기화"
+              class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 transition">
+              초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Prompt Asking User Whether to Generate Weekly & Monthly Tasks -->
+        <div id="weeklyMonthlyAskBanner" class="hidden mb-3 p-3 rounded-xl bg-gradient-to-r from-indigo-950/90 to-sky-950/90 border border-sky-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs text-slate-100 leading-relaxed">
+            <span class="font-bold text-sky-300">🤖 AI 과제 설계 제안:</span>
+            목표 성격에 맞춰 <strong>오늘의 일일 과제</strong>를 생성했습니다! 추가로 <strong>주간 과제</strong>와 <strong>월간 과제</strong>도 함께 내드릴까요?
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="acceptWeeklyMonthlyTasks()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              ⭕ 네, 만들어 주세요
+            </button>
+            <button onclick="declineWeeklyMonthlyTasks()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs transition">
+              ❌ 괜찮아요
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty Switcher + Auto-Adapt Button -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5">
+            <button onclick="setTaskDifficulty('recovery', true)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 transition">
+              🌿 회복 (난이도↓)
+            </button>
+            <button onclick="setTaskDifficulty('standard', true)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">
+              📘 기본 (표준)
+            </button>
+            <button onclick="setTaskDifficulty('deep', true)" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition">
+              🔥 심화 (난이도↑)
+            </button>
+          </div>
+          <button onclick="adaptTasksByEmotion()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white transition">
+            ✨ 현재 표정 맞춤 과제 조율
+          </button>
+        </div>
+
+        <!-- Task Panel -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="tabDailyBtn" onclick="switchTaskTab('daily')"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white transition">
+                📌 오늘의 일일 과제
+              </button>
+              <button id="tabWeeklyBtn" onclick="switchTaskTab('weekly')"
+                class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                🗓️ 주간 과제
+              </button>
+              <button id="tabMonthlyBtn" onclick="switchTaskTab('monthly')"
+                class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                📆 월간 과제
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="refreshVariedDailyTasks(false)" title="같은 과제가 반복되지 않도록 새로운 변형 루틴을 제안받습니다"
+                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 border border-slate-700 transition">
+                🔄 다른 과제
+              </button>
+              <button onclick="refreshVariedDailyTasks(true)" title="다음 일차로 넘어가 새로운 일일 과제를 생성합니다"
+                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300 border border-slate-700 transition">
+                ⏭️ 다음 날 과제
+              </button>
+              <span id="taskCountLabel" class="text-[11px] text-slate-400 ml-1">0 / 0 완료</span>
+            </div>
+          </div>
+
+          <!-- Empty State Hint -->
+          <div id="emptyTaskHint" class="py-4 px-3 text-center rounded-lg bg-slate-950/60 border border-dashed border-slate-800 text-xs text-slate-400 leading-relaxed">
+            아직 등록된 <strong class="text-slate-200">일일 과제</strong>가 없습니다.<br/>
+            위에서 <strong class="text-sky-300">최종 목표</strong>나 <strong class="text-sky-300">단계 목표</strong>를 입력하시면 목표 분야(자격증·운동·티어 등)에 맞춘 일일 과제를 만들어 드립니다!
+          </div>
+
+          <ul id="taskList" class="space-y-1.5 text-xs"></ul>
+
+          <div class="flex gap-1.5 mt-2.5 pt-2 border-t border-slate-800">
+            <input id="newTaskInput" type="text" placeholder="현재 탭에 과제 직접 추가..."
+              onkeypress="if(event.key==='Enter') addCustomTask()"
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button onclick="addCustomTask()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs text-slate-200">
+              + 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- Always-Visible User-Adjustable Goal Achievement Rate -->
+        <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3 mb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-white">📊 오늘의 목표 달성도</span>
+              <span id="achievementModeBadge" class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700">
+                일일 과제 자동 연동
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="nudgeAchievement(-5)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">-5</button>
+              <span id="achievementPercentText" class="text-base font-extrabold text-sky-400 w-12 text-center">0%</span>
+              <button onclick="nudgeAchievement(5)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">+5</button>
+              <button onclick="resetAchievementAuto()" title="일일 과제 완료 비율로 다시 자동 계산"
+                class="ml-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 border border-slate-700">
+                자동동기화
+              </button>
+            </div>
+          </div>
+          <input id="achievementSlider" type="range" min="0" max="100" value="0"
+            oninput="manualAdjustAchievement(this.value)"
+            class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+          <div class="flex flex-wrap justify-between gap-1 text-[10px] text-slate-400 mt-1">
+            <span>슬라이더를 움직여 본인이 체감하는 실제 달성도로 직접 수정할 수 있습니다.</span>
+            <span id="streakLabel" class="text-emerald-400 font-medium">목표 입력 시 진행 일차 자동 표시</span>
+          </div>
+        </div>
+
+        <!-- Condition-Adaptive Pomodoro Timer with Live Webcam Focus Analysis -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                ⏱️ 컨디션 맞춤 포모도로 (타이머 실행 중 웹캠 집중 분석)
+              </div>
+              <div id="pomodoroRecommendText" class="text-[11px] text-sky-300 mt-0.5">
+                추천 비율: 평온 상태 → 25분 집중 + 5분 휴식
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="setPomodoroPreset(15, 5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700">15/5분</button>
+              <button onclick="setPomodoroPreset(25, 5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700">25/5분</button>
+              <button onclick="setPomodoroPreset(45, 10)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700">45/10분</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-950/80 border border-slate-800/80 rounded-xl px-3 py-2.5">
+            <div class="flex items-baseline gap-2.5">
+              <span id="pomodoroTimerDisplay" class="text-2xl sm:text-3xl font-mono font-extrabold text-white tracking-wider">25:00</span>
+              <span id="pomodoroPhaseBadge" class="px-2 py-0.5 rounded text-[11px] font-medium bg-sky-500/20 text-sky-300">집중 세션 대기</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="pomoStartBtn" onclick="startPomodoro()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                ▶ 시작 (화면 집중분석)
+              </button>
+              <button onclick="pausePomodoro()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700">
+                ⏸ 일시정지
+              </button>
+              <button onclick="resetPomodoro()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700">
+                ↺ 리셋
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Pomodoro Focus Analysis Bar -->
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>세션 평균 집중도: <strong id="pomoAvgFocus" class="text-cyan-300">78%</strong></span>
+            <span>집중 저하 경고 횟수: <strong id="pomoDistractCount" class="text-amber-300">0회</strong></span>
+            <span id="pomoStatusHint" class="text-slate-400">시작 시 웹캠(또는 시뮬레이션)으로 피로·집중도를 실시간 추적합니다.</span>
+          </div>
+
+          <!-- Low Focus Alert Banner -->
+          <div id="lowFocusAlert" class="hidden mt-2 p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-amber-200">
+              ⚠️ <strong>집중도 저하 및 피로 감지!</strong> 잠깐 1분 호흡을 하거나 오늘 과제 난이도를 회복 모드로 낮출까요?
+            </span>
+            <div class="flex gap-1.5">
+              <button onclick="triggerTool('breathing')" class="px-2 py-1 rounded bg-amber-500/30 hover:bg-amber-500/40 text-amber-100 text-[11px] font-medium">
+                1분 호흡하기
+              </button>
+              <button onclick="setTaskDifficulty('recovery', true); dismissLowFocusAlert();" class="px-2 py-1 rounded bg-indigo-500/30 hover:bg-indigo-500/40 text-indigo-100 text-[11px] font-medium">
+                난이도 낮추기
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN (6 cols): Incongruence + AI Coach Chat + Emotion Tools & Diary + Timeline -->
+    <div class="lg:col-span-6 flex flex-col gap-5">
+
+      <!-- 4. Language-Nonverbal Incongruence Detector & System Prompt Viewer -->
+      <section class="glass-card rounded-2xl p-4">
+        <div id="incongruenceCard" class="rounded-xl p-3 bg-slate-900/90 border border-slate-700 flex flex-wrap items-center justify-between gap-2 transition-all">
+          <div class="flex items-center gap-2.5">
+            <span id="incongruenceIcon" class="text-xl">⚖️</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white">언어-비언어 정서 일치 상태</span>
+                <span id="incongruenceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  정상 동기화 (Congruent)
+                </span>
+              </div>
+              <p id="incongruenceDesc" class="text-xs text-slate-400 mt-0.5">
+                비언어적 표정(Valence)과 사용자 발화 텍스트의 정서 방향이 조화를 이루고 있습니다.
+              </p>
+            </div>
+          </div>
+          <button onclick="runIncongruenceDemo()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition">
+            ⚡ 불일치 테스트
+          </button>
+        </div>
+
+        <!-- Collapsible Real-time System Prompt Injection Viewer -->
+        <div class="mt-2.5">
+          <button onclick="togglePromptViewer()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 border border-slate-800 text-xs text-slate-300 transition">
+            <span class="font-mono text-sky-300">&lt;/&gt; 실시간 System Prompt 인젝션 뷰어 <span class="text-slate-400 font-sans ml-1">· 어제 대비 지표·회복탄력성·현재 과제 동적 주입</span></span>
+            <span id="promptChevron" class="text-slate-400">▼</span>
+          </button>
+          <pre id="promptViewerBox" class="hidden mt-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+      </section>
+
+      <!-- 5. Dynamic Persona AI Coach Chatbot -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 inline-block"></span>
+              4. 감정·이력 반응형 AI 목표 코치 (Gemini 2.5 Flash)
+            </h2>
+            <p class="text-xs text-slate-400">어제 대비 성장 변화·회복탄력성·현재 수행 한계치·목표 분야를 통합 분석해 맞춤형 코칭 제공</p>
+          </div>
+          <span id="personaBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            🌱 격려형 페이스메이커
+          </span>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div id="chatContainer" class="h-64 overflow-y-auto custom-scrollbar space-y-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800 mb-3">
+          <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-sky-600 flex items-center justify-center text-xs font-bold text-white shrink-0">AI</div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed max-w-[88%]">
+              <div class="text-[11px] font-semibold text-sky-400 mb-1">🌱 격려형 페이스메이커</div>
+              안녕하세요! <strong>「어제보다 더 나은 오늘을 향해」</strong> AI 코치입니다.<br/>
+              목표를 입력한 뒤 <em>"나는 지금 한 번에 5개가 최대인데 할 수 있을까?"</em>처럼 현재 본인의 기준이나 고민을 말씀해 주시면, 일일 과제 분량까지 즉시 현실적으로 재조정해 드립니다!
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggested Quick Utterances -->
+        <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+          <span class="text-[11px] text-slate-400">추천 발화:</span>
+          <button onclick="sendSuggestedChat('나는 지금 한 번에 5개가 최대인데 할 수 있을까?')"
+            class="px-2.5 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-[11px] text-cyan-200 transition">
+            "나는 지금 한 번에 5개가 최대인데 할 수 있을까?"
+          </button>
+          <button onclick="sendSuggestedChat('요즘 과제랑 시험이 겹쳐서 너무 지치고 힘들어')"
+            class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 transition">
+            "요즘 너무 지치고 힘들어"
+          </button>
+          <button onclick="sendSuggestedChat('나 완전 괜찮아, 오늘 분량 끝까지 다 할 수 있어')"
+            class="px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[11px] text-amber-200 transition">
+            "나 완전 괜찮아, 끝까지 다 할 수 있어"
+          </button>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="현재 최대 수행치(예: 5개가 최대야), 고민 또는 컨디션을 입력해 주세요..."
+            onkeypress="if(event.key==='Enter') handleSendChat()"
+            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+          <button onclick="handleSendChat()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-xl transition shrink-0">
+            전송
+          </button>
+        </div>
+      </section>
+
+      <!-- 6. Emotion-Adaptive AI Tools & User-Written Achievement/Emotion Diary -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span>
+              5. 감정 맞춤형 AI 정서 전환 도구 &amp; 직접 쓰는 성취·감정 일기
+            </h2>
+            <p class="text-xs text-slate-400">컨디션별 추천(일일 과제 재설계·BGM·내일 브리핑) 및 생성 도구(격려·호흡 가이드) + 직접 기록 일기</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            Affective Loop 활성
+          </span>
+        </div>
+
+        <!-- Tool Action Buttons Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-3">
+          <button onclick="triggerTool('curriculum')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 text-left transition">
+            <div class="text-base mb-1">📋</div>
+            <div class="text-xs font-bold text-white">일일 과제 재설계</div>
+            <div class="text-[10px] text-slate-400">목표·표정 자동 맞춤</div>
+          </button>
+          <button onclick="triggerTool('bgm')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 text-left transition">
+            <div class="text-base mb-1">🎧</div>
+            <div class="text-xs font-bold text-white">집중·이완 BGM</div>
+            <div class="text-[10px] text-slate-400">플레이리스트 &amp; 사운드</div>
+          </button>
+          <button onclick="triggerTool('tomorrow')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 text-left transition">
+            <div class="text-base mb-1">📅</div>
+            <div class="text-xs font-bold text-white">내일 과제 브리핑</div>
+            <div class="text-[10px] text-slate-400">달성도·피로 기반</div>
+          </button>
+          <button onclick="triggerTool('encourage')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 text-left transition">
+            <div class="text-base mb-1">💌</div>
+            <div class="text-xs font-bold text-white">맞춤 격려 메시지</div>
+            <div class="text-[10px] text-slate-400">심리적 안정 코칭</div>
+          </button>
+          <button onclick="triggerTool('breathing')" class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/90 text-left transition col-span-2 sm:col-span-1">
+            <div class="text-base mb-1">🌬️</div>
+            <div class="text-xs font-bold text-white">짧은 호흡 가이드</div>
+            <div class="text-[10px] text-slate-400">1분 리프레시</div>
+          </button>
+        </div>
+
+        <!-- Interactive Tool Output -->
+        <div id="toolOutputBox" class="hidden mb-3 p-3.5 rounded-xl bg-slate-950/90 border border-purple-500/30 text-xs text-slate-200"></div>
+
+        <!-- User-Written Achievement & Emotion Diary -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold text-white">✍️ 오늘의 성취 · 감정 일기 (사용자 직접 작성)</span>
+            <span id="diaryContextSummary" class="text-[11px] text-sky-300 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded">
+              현재 흐름: 평온/안정 (V +0.32) · 회복탄력성 78점 · 달성도 0%
+            </span>
+          </div>
+          <textarea id="diaryTextarea" rows="2"
+            placeholder="어제와 비교해 오늘 달라진 내 마음의 흐름과 목표 달성도를 보며 자유롭게 기록해 보세요..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-purple-400 resize-none"></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
+            <span class="text-[11px] text-slate-400">작성한 일기는 브라우저 LocalStorage에 안전하게 저장됩니다.</span>
+            <button onclick="saveUserDiary()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold transition">
+              💾 일기 저장하기
+            </button>
+          </div>
+          <div id="savedDiaryList" class="mt-2.5 space-y-1.5 max-h-28 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </section>
+
+      <!-- 7. Emotion & Focus Timeline (Chart.js) -->
+      <section class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
+              6. 시계열 감정 · 집중도 변화 추적 (Emotion Timeline)
+            </h2>
+            <p class="text-xs text-slate-400">세션 시작부터 난이도 조율·포모도로 집중·정서 전환 도구 사용 후까지의 Valence·Arousal·집중도 추이</p>
+          </div>
+          <button onclick="resetTimeline()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition">
+            타임라인 초기화
+          </button>
+        </div>
+        <div class="h-48 w-full">
+          <canvas id="timelineChart"></canvas>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-3 px-4 text-center text-[11px] text-slate-500">
+    2026학년도 2학기 감성컴퓨팅 기말 프로젝트 · 프로젝트명: 「어제보다 더 나은 오늘을 향해」 · 모든 생체(얼굴) 분석은 온디바이스(On-Device)로만 처리되며 전문 의료·심리 상담을 대체하지 않습니다.
+  </footer>
+
+  <!-- MediaPipe Tasks Vision Loader -->
+  <script type="module">
+    let FaceLandmarker = null;
+    let FilesetResolver = null;
+    try {
+      const visionModule = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      FaceLandmarker = visionModule.FaceLandmarker;
+      FilesetResolver = visionModule.FilesetResolver;
+      window._mpReady = { FaceLandmarker, FilesetResolver };
+    } catch (e) {
+      console.warn('MediaPipe CDN load fallback to simulation mode:', e);
+    }
+  </script>
+
+  <script>
+    // ==========================================
+    // 1. GLOBAL STATE & STORAGE INITIALIZATION
+    // ==========================================
+    const DEFAULT_YESTERDAY_SNAPSHOT = {
+      label: '어제 평균 기록',
+      avgValence: 0.08,
+      avgArousal: -0.22,
+      avgFocus: 66,
+      achievement: 50,
+      resilienceScore: 72,
+      recoverySec: 42,
+      trail: [
+        { v: 0.12, a: -0.10 },
+        { v: -0.24, a: 0.35 },
+        { v: -0.35, a: -0.28 },
+        { v: -0.05, a: -0.25 },
+        { v: 0.16, a: -0.18 },
+        { v: 0.08, a: -0.22 }
+      ]
+    };
+
+    const STATE = {
+      apiKey: localStorage.getItem('affective_gemini_key') || '',
+      demoMode: true,
+      webcamActive: false,
+      faceLandmarker: null,
+      videoStream: null,
+      camPanX: 0,
+      autoCenterFace: false,
+      baseline: { fatigue: 0, tension: 0, vitality: 0 },
+      emotions: {
+        fatigue: 15,
+        vitality: 35,
+        tension: 12,
+        calm: 76,
+        focus: 78
+      },
+      valence: 0.32,
+      arousal: -0.15,
+      trail: [{ v: 0.32, a: -0.15 }],
+      yesterday: { ...DEFAULT_YESTERDAY_SNAPSHOT },
+      resilience: {
+        score: 78,
+        inNegativeState: false,
+        negativeEnteredAt: null,
+        lastRecoverySec: null,
+        recoveryCount: 0
+      },
+      incongruent: false,
+      difficulty: 'standard',
+      goalStartDate: null,
+      dayOffset: 0,
+      variationSeed: 0,
+      lastGoalSignature: '',
+      detectedDomain: null,
+      userMaxCapacity: null, // e.g., { value: 5, unit: '개' }
+      awaitingWeeklyMonthlyApproval: false,
+      weeklyMonthlyGenerated: false,
+      activeTaskTab: 'daily',
+      dailyTasks: [],
+      weeklyTasks: [],
+      monthlyTasks: [],
+      manualAchievement: null,
+      pomodoro: {
+        focusMins: 25,
+        restMins: 5,
+        secondsLeft: 25 * 60,
+        running: false,
+        intervalId: null,
+        focusSamples: [],
+        distractCount: 0,
+        lowFocusStreak: 0
+      },
+      timeline: {
+        labels: [],
+        valence: [],
+        arousal: [],
+        focus: []
+      },
+      diaryEntries: [],
+      audioCtx: null,
+      oscillatorNodes: null
+    };
+
+    function getTodayDateString() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getGoalDayNumber() {
+      if (!STATE.goalStartDate) return null;
+      const [sy, sm, sd] = STATE.goalStartDate.split('-').map(Number);
+      const start = new Date(sy, sm - 1, sd);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, diffDays + (STATE.dayOffset || 0));
+    }
+
+    // ==========================================
+    // 2. DOMAIN-AWARE & CAPACITY-ADAPTIVE TASK ENGINE
+    // ==========================================
+    function classifyGoalDomain(finalGoal, stepGoal) {
+      const combined = `${finalGoal} ${stepGoal}`.toLowerCase();
+
+      const fitnessKeywords = [
+        '팔굽혀펴기', '푸쉬업', '푸시업', '턱걸이', '풀업', '스쿼트', '플랭크', '윗몸', '런지',
+        '운동', '헬스', '근력', '러닝', '달리기', '마라톤', '5km', '10km', '다이어트', '체중', '감량', '몸무게', '수영', '줄넘기'
+      ];
+      if (fitnessKeywords.some(k => combined.includes(k))) {
+        return { key: 'fitness', label: '운동·체력 루틴', icon: '💪' };
+      }
+
+      const gamingKeywords = [
+        '티어', '랭크', '승급', '롤', '리그오브레전드', '발로란트', '오버워치', '배그', '서든', '피파', 'fc온라인',
+        '아이언', '브론즈', '실버', '골드', '플래티넘', '플레티넘', '에메랄드', '다이아', '마스터', '그마', '챌린저',
+        '불멸', '레디언트', '에임', '피지컬', '승률'
+      ];
+      if (gamingKeywords.some(k => combined.includes(k))) {
+        return { key: 'gaming', label: '랭크·티어 상승', icon: '🎮' };
+      }
+
+      const studyKeywords = [
+        '자격증', '기사', '산업기사', '기능사', '합격', '시험', '토익', '토플', '오픽', '텝스', '한국사',
+        '공무원', '수능', '내신', '학점', '전공', '공부', '영어', '회화', '일본어', '중국어', '독서', '암기', '기출'
+      ];
+      if (studyKeywords.some(k => combined.includes(k))) {
+        return { key: 'study', label: '자격증·학습 시험', icon: '📚' };
+      }
+
+      const devKeywords = [
+        '코딩', '개발', '프로그래밍', '포트폴리오', '프로젝트', '앱', '웹', '백준', '코테', '알고리즘',
+        '파이썬', '자바', '리액트', '깃허브', '그림', '일러스트', '작곡', '소설', '글쓰기', '영상', '유튜브'
+      ];
+      if (devKeywords.some(k => combined.includes(k))) {
+        return { key: 'maker', label: '개발·창작 프로젝트', icon: '💻' };
+      }
+
+      return { key: 'general', label: '맞춤형 자기계발', icon: '🎯' };
+    }
+
+    function extractNumericTarget(text) {
+      const match = text.match(/(\d+(?:\.\d+)?)\s*(개|회|km|분|시간|점|권|일|kg)?/i);
+      if (!match) return null;
+      return { value: Number(match[1]), unit: match[2] || '' };
+    }
+
+    // Extract user's stated current max capacity from chat (e.g. "5개가 최대", "5개밖에", "지금은 5개")
+    function extractUserCapacityFromText(text) {
+      const patterns = [
+        /(?:한\s*번에|지금은?|현재|최대|겨우|딱)?\s*(\d+(?:\.\d+)?)\s*(개|회|분|문제|페이지|km)\s*(?:가|이)?\s*(?:최대|한계|밖에|정도|가능|할\s*수)/i,
+        /최대\s*(\d+(?:\.\d+)?)\s*(개|회|분|문제|페이지|km)/i
+      ];
+      for (const regex of patterns) {
+        const m = text.match(regex);
+        if (m) {
+          return {
+            value: Number(m[1]),
+            unit: m[2] || '개'
+          };
+        }
+      }
+      return null;
+    }
+
+    function buildDomainTailoredDailyTasks(finalGoal, stepGoal, mode, dayNum = 1, seed = 0) {
+      const domain = classifyGoalDomain(finalGoal, stepGoal);
+      STATE.detectedDomain = domain;
+
+      const targetText = stepGoal || finalGoal;
+      const numInfo = extractNumericTarget(targetText) || extractNumericTarget(finalGoal);
+      const baseId = Date.now();
+      const variantIdx = (dayNum + seed) % 3;
+
+      if (domain.key === 'fitness') {
+        const goalNum = numInfo && numInfo.value >= 10 ? numInfo.value : 100;
+        const unit = (STATE.userMaxCapacity && STATE.userMaxCapacity.unit) || (numInfo && numInfo.unit) || '개';
+        const sets = mode === 'recovery' ? 3 : (mode === 'deep' ? 5 : 4);
+        let perSet = 8;
+
+        if (STATE.userMaxCapacity && STATE.userMaxCapacity.value > 0) {
+          // Calibrate directly from user's real 1-set max (e.g., max 5 -> 3 per set in standard, 2 in recovery, 4 in deep)
+          const maxVal = STATE.userMaxCapacity.value;
+          const progressiveBoost = Math.min(2, Math.floor((dayNum - 1) / 3));
+          const ratio = mode === 'recovery' ? 0.45 : (mode === 'deep' ? 0.85 : 0.65);
+          perSet = Math.max(1, Math.min(maxVal + progressiveBoost, Math.round(maxVal * ratio) + progressiveBoost));
+        } else {
+          const dayFactor = Math.min(1.0, 0.35 + (dayNum - 1) * 0.05);
+          const modeScale = mode === 'recovery' ? 0.5 : (mode === 'deep' ? 1.25 : 0.85);
+          const totalReps = Math.max(10, Math.round((goalNum * dayFactor * modeScale) / 5) * 5);
+          perSet = Math.max(3, Math.round(totalReps / sets));
+        }
+
+        const capNote = STATE.userMaxCapacity ? ` · 최대 ${STATE.userMaxCapacity.value}${unit} 기준 맞춤` : '';
+
+        if (mode === 'recovery') {
+          const recoveryVariants = [
+            [
+              `[회복·${dayNum}일차${capNote}] 관절 부상 방지 5분 전신·손목 스트레칭 및 가동성 풀기`,
+              `[회복·${dayNum}일차] "${targetText}" 정자세 유지하며 무리 없이 ${perSet}${unit} × ${sets}세트 (세트 간 2분 휴식)`,
+              `[회복·${dayNum}일차] 근육 피로도 체크 후 가벼운 호흡·이완 5분`
+            ],
+            [
+              `[회복·${dayNum}일차${capNote}] 어깨·가슴·손목 이완 스트레칭으로 뭉친 근육 풀기 (5분)`,
+              `[회복·${dayNum}일차] 속도보다 정자세에 집중해 ${perSet}${unit} × ${sets}세트 천천히 수행`,
+              `[회복·${dayNum}일차] 수분 보충 및 오늘 컨디션·근육 상태 일기 기록`
+            ],
+            [
+              `[회복·${dayNum}일차${capNote}] 가벼운 호흡 정리 및 코어 활성화 워밍업 3분`,
+              `[회복·${dayNum}일차] 부담 없는 강도로 목표 동작 ${perSet}${unit} × ${sets}세트 완료하기`,
+              `[회복·${dayNum}일차] 전신 쿨다운 스트레칭 5분 후 충분한 휴식 취하기`
+            ]
+          ];
+          return recoveryVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        if (mode === 'deep') {
+          const deepVariants = [
+            [
+              `[심화·${dayNum}일차${capNote}] 다이나믹 워밍업 5분 후 "${targetText}" 집중 ${perSet}${unit} × ${sets}세트 (휴식 60초)`,
+              `[심화·${dayNum}일차] 마지막 세트 후 무릎 대고(인클라인) 자세 유지하며 3${unit} 추가 보강`,
+              `[심화·${dayNum}일차] 코어·보조 근력 보강 루틴 10분 및 오늘 누적 개수 기록`
+            ],
+            [
+              `[심화·${dayNum}일차${capNote}] 피라미드 세트 훈련 (${Math.max(1, perSet - 1)} → ${perSet} → ${perSet + 1} → ${perSet}${unit}) 완수`,
+              `[심화·${dayNum}일차] 세트 간 휴식을 60초로 일정하게 유지하며 근지구력 자극`,
+              `[심화·${dayNum}일차] 단백질·수분 섭취 및 다음 기록 향상을 위한 자세 피드백 기록`
+            ],
+            [
+              `[심화·${dayNum}일차${capNote}] 템포 트레이닝(3초 내리고 1초 정지)으로 ${perSet}${unit} × ${sets}세트 수행`,
+              `[심화·${dayNum}일차] "${finalGoal || targetText}" 여정을 위한 코어 플랭크 40초 × 2세트`,
+              `[심화·${dayNum}일차] 상·하체 밸런스 스트레칭 8분 및 쿨다운`
+            ]
+          ];
+          return deepVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        const stdVariants = [
+          [
+            `[기본·${dayNum}일차${capNote}] 어깨·손목·관절 워밍업 3분 후 "${targetText}" ${perSet}${unit} × ${sets}세트 (휴식 90초)`,
+            `[기본·${dayNum}일차] 마지막 1세트는 무릎을 대고 천천히 내려가며 자극·자세 익히기 (${perSet + 2}${unit})`,
+            `[기본·${dayNum}일차] 오늘 총 수행량(${perSet * sets}${unit}) 및 체력 컨디션 기록하기`
+          ],
+          [
+            `[기본·${dayNum}일차${capNote}] 가벼운 웜업(${Math.max(1, Math.floor(perSet * 0.6))}${unit}) 1회 후 본 세트 ${perSet}${unit} × ${sets}세트`,
+            `[기본·${dayNum}일차] 호흡 리듬(내려갈 때 들이마시고 밀 때 내쉬기) 일정하게 유지하며 완주`,
+            `[기본·${dayNum}일차] 운동 후 5분 스트레칭 및 내일 세트 증량 여부 점검`
+          ],
+          [
+            `[기본·${dayNum}일차${capNote}] 매 90초마다 ${perSet}${unit}씩 정자세로 총 ${sets}라운드 완수`,
+            `[기본·${dayNum}일차] 취약 구간 보완을 위한 보조 코어 버티기(플랭크 30초 × 2회)`,
+            `[기본·${dayNum}일차] 오늘 운동 완료 체크 및 성취감 한 줄 남기기`
+          ]
+        ];
+        return stdVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      if (domain.key === 'gaming') {
+        if (mode === 'recovery') {
+          const recoveryVariants = [
+            [
+              `[회복·${dayNum}일차] 멘탈·피로 보호: 무리한 랭크 연전 대신 사설/연습장 에임·감각 조율 10분`,
+              `[회복·${dayNum}일차] 어제 패배한 리플레이 1경기만 가볍게 보며 무리한 교전 장면 2개 체크`,
+              `[회복·${dayNum}일차] 컨디션 회복 우선! 랭크는 최대 1판만 집중 플레이 후 종료`
+            ],
+            [
+              `[회복·${dayNum}일차] 손목·눈 피로 풀기 5분 스트레칭 후 일반전/칼바람 등 가벼운 워밍업 1판`,
+              `[회복·${dayNum}일차] "${targetText}" 주력 픽 1개의 핵심 콤보·스킬 타이밍 10분 복습`,
+              `[회복·${dayNum}일차] 틸트(연패 감정) 방지 규칙 확인 후 오늘 게임 세션 마무리`
+            ],
+            [
+              `[회복·${dayNum}일차] 상위 티어 플레이어 하이라이트/관전 영상 15분 시청하며 판단력 충전`,
+              `[회복·${dayNum}일차] 사격장/훈련 모드에서 기본기 루틴 10분만 깔끔하게 소화`,
+              `[회복·${dayNum}일차] 피로 누적을 막기 위해 일찍 휴식하고 내일 승급전 준비`
+            ]
+          ];
+          return recoveryVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        if (mode === 'deep') {
+          const deepVariants = [
+            [
+              `[심화·${dayNum}일차] 연습장/데스매치 15분 고강도 워밍업 후 "${targetText}" 집중 랭크 3판`,
+              `[심화·${dayNum}일차] 매 판 초반 5분 라인전/교전 주도권 및 미니맵 체크 빈도 극대화`,
+              `[심화·${dayNum}일차] 오늘 랭크 승패 원인(데스 위치·오브젝트 판단) 3줄 피드백 기록`
+            ],
+            [
+              `[심화·${dayNum}일차] 주력 챔피언/요원 2종 한정으로 "${finalGoal || targetText}" 승급 집중 세션(3~4판)`,
+              `[심화·${dayNum}일차] 불리한 판에서도 역전 각을 보는 후반 운영·콜 집중 수행`,
+              `[심화·${dayNum}일차] 가장 치열했던 1경기 리플레이 정밀 분석 (결정적 실수 1가지 교정)`
+            ],
+            [
+              `[심화·${dayNum}일차] 반응속도·트래킹 에임 훈련 15분 후 최고 집중 상태로 랭크 돌입`,
+              `[심화·${dayNum}일차] 2연승 흐름 시 집중 유지, 2연패 시 10분 휴식 규칙 지키며 티어 상승 도전`,
+              `[심화·${dayNum}일차] 오늘 KDA·승률 변화와 다음 티어까지 남은 포인트(LP/RR) 점검`
+            ]
+          ];
+          return deepVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        const stdVariants = [
+          [
+            `[기본·${dayNum}일차] 훈련장/사설 모드에서 10분간 에임·스킬 감각 워밍업하기`,
+            `[기본·${dayNum}일차] "${targetText}" 달성을 위한 집중 랭크 2판 플레이 (2연패 시 즉시 중단)`,
+            `[기본·${dayNum}일차] 오늘 경기에서 가장 아쉬웠던 데스/판단 장면 1개 복기하기`
+          ],
+          [
+            `[기본·${dayNum}일차] 주력 픽 1~2개만 선택해 초반 시야·포지셔닝에 집중하며 랭크 2판 진행`,
+            `[기본·${dayNum}일차] 감정적 채팅 차단(올뮤트/긍정 콜) 유지하며 멘탈 안정적으로 게임 운영`,
+            `[기본·${dayNum}일차] 오늘 승패 결과 및 잘한 플레이 1가지 성취 일기에 기록`
+          ],
+          [
+            `[기본·${dayNum}일차] 상위 티어 유저의 초반 동선/오프닝 전략 10분 참고 후 실전 적용`,
+            `[기본·${dayNum}일차] "${targetText}" 목표 점수 관리를 위한 랭크 2~3판 집중 플레이`,
+            `[기본·${dayNum}일차] 오늘 평균 데스 수 줄이기 달성 여부 점검하기`
+          ]
+        ];
+        return stdVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      if (domain.key === 'study') {
+        const capQ = STATE.userMaxCapacity && STATE.userMaxCapacity.value > 0 ? STATE.userMaxCapacity.value : 15;
+        const unit = (STATE.userMaxCapacity && STATE.userMaxCapacity.unit) || '문항';
+        if (mode === 'recovery') {
+          const recoveryVariants = [
+            [
+              `[회복·${dayNum}일차] "${targetText}" 핵심 요약본·개념 카드 10분간 가볍게 눈으로 훑기`,
+              `[회복·${dayNum}일차] 가장 익숙한 유형의 기출문제 ${Math.max(3, Math.round(capQ * 0.4))}${unit}만 부담 없이 풀고 정답 확인`,
+              `[회복·${dayNum}일차] 오늘 공부 흐름을 끊지 않은 것만으로도 충분! 한 줄 소감 기록`
+            ],
+            [
+              `[회복·${dayNum}일차] 이전에 틀렸던 오답 노트 1페이지만 10분 동안 가볍게 재확인`,
+              `[회복·${dayNum}일차] 필수 암기 공식/단어 5개만 소리 내어 읽어보기`,
+              `[회복·${dayNum}일차] 뇌 휴식을 위해 포모도로 15분 완료 후 일찍 마무리하기`
+            ],
+            [
+              `[회복·${dayNum}일차] "${targetText}" 관련 핵심 강의/해설 1클립(10~15분) 편하게 시청`,
+              `[회복·${dayNum}일차] 방금 본 내용 중 기억나는 키워드 3개만 메모장에 적기`,
+              `[회복·${dayNum}일차] 피로 회복을 위해 무리한 문제 풀이는 내일로 미루고 휴식`
+            ]
+          ];
+          return recoveryVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        if (mode === 'deep') {
+          const deepVariants = [
+            [
+              `[심화·${dayNum}일차] "${targetText}" 고난도 이론 파트 정독 후 책 덮고 백지 인출 테스트 (40분)`,
+              `[심화·${dayNum}일차] 실제 시험 시간 제한을 걸고 기출·예제 ${Math.max(10, Math.round(capQ * 1.4))}${unit} 집중 풀이 (45분)`,
+              `[심화·${dayNum}일차] 틀린 문제와 헷갈린 선지 전부 오답 원인 분류 및 암기 카드화`
+            ],
+            [
+              `[심화·${dayNum}일차] 취약 단원 집중 공략: 대표 기출 ${Math.max(10, Math.round(capQ * 1.4))}${unit} 연속 풀이 및 시간 단축 훈련`,
+              `[심화·${dayNum}일차] "${finalGoal || targetText}" 합격선 돌파를 위한 고배점 유형 심화 정리`,
+              `[심화·${dayNum}일차] 오늘 정답률 계산 및 내일 보완할 최우선 취약 파트 선정`
+            ],
+            [
+              `[심화·${dayNum}일차] 누적 진도 전체 리뷰(1~${dayNum}일차 핵심 개념 셀프 퀴즈 20문항)`,
+              `[심화·${dayNum}일차] 신유형·변형 문제 ${Math.max(10, Math.round(capQ * 1.3))}${unit} 심화 풀이 및 함정 포인트 정리`,
+              `[심화·${dayNum}일차] 시험장 직전용 단권화 요약 노트 1페이지 완성하기`
+            ]
+          ];
+          return deepVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        const stdVariants = [
+          [
+            `[기본·${dayNum}일차] "${targetText}" 오늘 진도 1개 챕터 핵심 개념 정리하기 (25분)`,
+            `[기본·${dayNum}일차] 방금 배운 범위의 기출·예제 ${capQ}${unit} 풀고 채점하기 (25분)`,
+            `[기본·${dayNum}일차] 틀린 문제 3개 핵심 개념 오답 노트에 정리하기 (10분)`
+          ],
+          [
+            `[기본·${dayNum}일차] 어제 배운 내용 5분 복습 후 "${targetText}" 새로운 파트 학습 (25분)`,
+            `[기본·${dayNum}일차] 빈출 유형 문제 ${capQ}${unit} 풀이 및 헷갈리는 보기 표시하기`,
+            `[기본·${dayNum}일차] 필수 암기 항목(공식·용어·어휘) 10개 셀프 테스트하기`
+          ],
+          [
+            `[기본·${dayNum}일차] 기출문제 ${capQ}${unit}을 시간 재며 집중 풀이하기 (30분)`,
+            `[기본·${dayNum}일차] 오답 선지가 왜 틀렸는지 근거 1줄씩 달아보기 (20분)`,
+            `[기본·${dayNum}일차] 오늘 학습 진도율 체크 및 성취 일기 기록`
+          ]
+        ];
+        return stdVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      if (domain.key === 'maker') {
+        if (mode === 'recovery') {
+          const recoveryVariants = [
+            [
+              `[회복·${dayNum}일차] "${targetText}" 전체 구조와 할 일 목록(TODO) 10분간 가볍게 정리`,
+              `[회복·${dayNum}일차] 가장 작고 명확한 단위 작업(함수/스케치/문단 1개) 15분만 완성하기`,
+              `[회복·${dayNum}일차] 작업 내역 저장(커밋/백업) 후 부담 없이 마무리하기`
+            ],
+            [
+              `[회복·${dayNum}일차] 기존 작업물 오류/오탈자 1가지만 가볍게 수정하기 (15분)`,
+              `[회복·${dayNum}일차] 레퍼런스 자료 2개만 참고하며 아이디어 메모 남기기`,
+              `[회복·${dayNum}일차] 오늘 컨디션과 진행 상황을 일기에 한 줄 기록`
+            ],
+            [
+              `[회복·${dayNum}일차] 복잡한 구현 대신 내일 바로 시작할 수 있도록 작업 환경·초안 세팅 (15분)`,
+              `[회복·${dayNum}일차] 핵심 로직/구성 흐름도 간단히 스케치하기`,
+              `[회복·${dayNum}일차] 눈과 손목 휴식 취하며 충전하기`
+            ]
+          ];
+          return recoveryVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        if (mode === 'deep') {
+          const deepVariants = [
+            [
+              `[심화·${dayNum}일차] "${targetText}" 핵심 기능/메인 파트 집중 구현 및 완성도 끌어올리기 (45분)`,
+              `[심화·${dayNum}일차] 예외 상황(엣지 케이스) 테스트 및 구조 리팩토링/디테일 고도화 (40분)`,
+              `[심화·${dayNum}일차] 트러블슈팅 과정과 개선 결과를 포트폴리오·작업 로그에 기록`
+            ],
+            [
+              `[심화·${dayNum}일차] "${finalGoal || targetText}" 마일스톤 달성을 위한 핵심 산출물 프로토타입 완성 (50분)`,
+              `[심화·${dayNum}일차] 성능·품질 검증 및 사용자/독자 관점 피드백 반영 수정 (30분)`,
+              `[심화·${dayNum}일차] 다음 단계 확장 기능 설계 및 버전 업데이트 기록`
+            ],
+            [
+              `[심화·${dayNum}일차] 가장 난이도 높은 핵심 알고리즘/연출 구간 집중 돌파 (45분)`,
+              `[심화·${dayNum}일차] 전체 통합 테스트 및 버그·어색한 부분 일괄 정리 (35분)`,
+              `[심화·${dayNum}일차] 오늘 완성한 결과물 캡처·회고 남기기`
+            ]
+          ];
+          return deepVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+        }
+
+        const stdVariants = [
+          [
+            `[기본·${dayNum}일차] "${targetText}" 오늘 구현·제작할 세부 모듈 1개 집중 작업 (25분)`,
+            `[기본·${dayNum}일차] 작동/완성도 테스트 후 발견된 문제점 2가지 수정하기 (25분)`,
+            `[기본·${dayNum}일차] 오늘 작업 내역 정리(커밋/저장) 및 다음 할 일 메모 (10분)`
+          ],
+          [
+            `[기본·${dayNum}일차] 핵심 설계 초안 검토 후 실질적인 결과물 분량 1단위 완성하기 (30분)`,
+            `[기본·${dayNum}일차] 레퍼런스 비교를 통해 품질·가독성 다듬기 (20분)`,
+            `[기본·${dayNum}일차] 배운 점과 막혔던 부분 1줄 트러블슈팅 기록`
+          ],
+          [
+            `[기본·${dayNum}일차] "${targetText}" 중간 점검 및 미완성 파트 연결 작업 (25분)`,
+            `[기본·${dayNum}일차] 에러·결함 수정 및 깔끔하게 코드/작업 파일 정리하기 (25분)`,
+            `[기본·${dayNum}일차] 오늘 진척도 체크 및 성취 일기 작성`
+          ]
+        ];
+        return stdVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      const shortTarget = targetText.length > 24 ? targetText.slice(0, 24) + '…' : targetText;
+      if (mode === 'recovery') {
+        const recoveryVariants = [
+          [
+            `[회복·${dayNum}일차] "${shortTarget}" 부담을 절반으로 줄여 가장 쉬운 첫 행동 10분만 실행하기`,
+            `[회복·${dayNum}일차] 완벽주의 내려놓고 오늘 할 수 있는 최소 분량 1가지만 체크하기`,
+            `[회복·${dayNum}일차] 포기하지 않고 이어간 나 자신을 칭찬하며 일기 한 줄 남기기`
+          ],
+          [
+            `[회복·${dayNum}일차] "${shortTarget}" 진행 현황을 가볍게 점검하고 내일 할 일 1개만 정해두기 (10분)`,
+            `[회복·${dayNum}일차] 진입 장벽이 가장 낮은 준비 단계 15분만 가볍게 수행하기`,
+            `[회복·${dayNum}일차] 컨디션 회복을 위해 짧은 호흡 후 일찍 휴식 취하기`
+          ],
+          [
+            `[회복·${dayNum}일차] "${shortTarget}" 관련 핵심 자료/도구만 10분간 가볍게 살펴보기`,
+            `[회복·${dayNum}일차] 평소 분량의 50%만 소화하며 꾸준함(스트릭) 유지하기`,
+            `[회복·${dayNum}일차] 오늘의 감정과 피로도를 기록하고 재충전하기`
+          ]
+        ];
+        return recoveryVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      if (mode === 'deep') {
+        const deepVariants = [
+          [
+            `[심화·${dayNum}일차] "${shortTarget}" 오늘 핵심 실행 분량 120% 집중 완수하기 (45분)`,
+            `[심화·${dayNum}일차] "${finalGoal ? (finalGoal.length > 20 ? finalGoal.slice(0, 20) + '…' : finalGoal) : shortTarget}" 연결 심화 과제 1단계 추가 돌파 (30분)`,
+            `[심화·${dayNum}일차] 오늘 달성한 성과 수치화 및 다음 단계 전략 업그레이드`
+          ],
+          [
+            `[심화·${dayNum}일차] 방해 요소 완전 차단 후 "${shortTarget}" 고몰입 딥워크 세션 완주 (45분)`,
+            `[심화·${dayNum}일차] 그동안 부족했던 약점 구간 집중 보완 및 실전 점검 (30분)`,
+            `[심화·${dayNum}일차] 성취·감정 일기에 오늘의 돌파 경험 상세 기록하기`
+          ],
+          [
+            `[심화·${dayNum}일차] "${shortTarget}" 속도·완성도 동시 향상 도전 루틴 수행 (45분)`,
+            `[심화·${dayNum}일차] 중간 목표 달성률 점검 및 내일 도전 과제 미리 설계하기 (20분)`,
+            `[심화·${dayNum}일차] 오늘의 몰입 피드백 정리하기`
+          ]
+        ];
+        return deepVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+      }
+
+      const stdVariants = [
+        [
+          `[기본·${dayNum}일차] "${shortTarget}" 오늘의 핵심 실행 항목 1파트 집중 완수하기 (25분)`,
+          `[기본·${dayNum}일차] 실행 결과 점검하고 미흡한 부분 바로 보완하기 (25분)`,
+          `[기본·${dayNum}일차] 오늘 달성한 진도 요약 및 성취·감정 일기 남기기 (10분)`
+        ],
+        [
+          `[기본·${dayNum}일차] 어제까지의 진행 흐름 확인 후 "${shortTarget}" 다음 단계 실행 (25분)`,
+          `[기본·${dayNum}일차] 가장 중요한 핵심 포인트 1가지에 집중해 완성도 높이기 (25분)`,
+          `[기본·${dayNum}일차] 오늘 잘한 점 1가지와 내일 개선점 1가지 메모하기`
+        ],
+        [
+          `[기본·${dayNum}일차] 포모도로 25분 타이머 켜고 "${shortTarget}" 집중 실천하기`,
+          `[기본·${dayNum}일차] 중간 점검 후 남은 세부 항목 깔끔하게 마무리하기 (20분)`,
+          `[기본·${dayNum}일차] 목표 달성도 슬라이더 업데이트 및 하루 회고 남기기`
+        ]
+      ];
+      return stdVariants[variantIdx].map((t, i) => ({ id: baseId + i + 1, text: t, done: false }));
+    }
+
+    function buildDomainTailoredWeeklyMonthlyTasks(finalGoal, stepGoal) {
+      const domain = classifyGoalDomain(finalGoal, stepGoal);
+      const mainGoal = finalGoal || stepGoal;
+      const subGoal = stepGoal || finalGoal;
+      const numInfo = extractNumericTarget(subGoal) || extractNumericTarget(mainGoal);
+      const baseId = Date.now() + 100;
+
+      if (domain.key === 'fitness') {
+        const g = numInfo && numInfo.value >= 10 ? numInfo.value : 100;
+        const u = (STATE.userMaxCapacity && STATE.userMaxCapacity.unit) || (numInfo && numInfo.unit) || '개';
+        const startMax = STATE.userMaxCapacity ? STATE.userMaxCapacity.value : Math.round(g * 0.15);
+        return {
+          weekly: [
+            { id: baseId + 1, text: `[1주차] 현재 최대(${startMax}${u}) 기준 60~70% 분할 세트로 정자세 습득 및 누적 ${Math.max(15, startMax * 3)}${u} 소화`, done: false },
+            { id: baseId + 2, text: `[2주차] 세트 간 휴식 90초 → 60초 단축하며 연속 최대 개수 ${Math.round(startMax + (g - startMax) * 0.25)}${u} 돌파`, done: false },
+            { id: baseId + 3, text: `[3주차] 피라미드 세트 훈련 적용해 연속 ${Math.round(startMax + (g - startMax) * 0.55)}${u} 달성 및 코어 안정성 강화`, done: false },
+            { id: baseId + 4, text: `[4주차] 컨디션 조절(디로딩) 후 "${subGoal}" 중간 측정 테스트 완수`, done: false }
+          ],
+          monthly: [
+            { id: baseId + 11, text: `[1개월차] 기초 근지구력·관절 적응 완료 및 연속 ${Math.round(startMax + (g - startMax) * 0.4)}${u} 안정적 달성`, done: false },
+            { id: baseId + 12, text: `[2개월차] 볼륨 점진적 과부하 적용으로 "${mainGoal}"의 75~80% 수준 도달`, done: false },
+            { id: baseId + 13, text: `[3개월차] "${mainGoal}" 최종 기록 달성 및 부상 없는 유지 루틴 정착`, done: false }
+          ]
+        };
+      }
+
+      if (domain.key === 'gaming') {
+        return {
+          weekly: [
+            { id: baseId + 1, text: `[1주차] 주력 픽 2~3개 고정, 에임·기본기 워밍업 루틴 주 5회 정착`, done: false },
+            { id: baseId + 2, text: `[2주차] 2연패 시 즉시 휴식(틸트 방지) 실천 및 평균 데스 수 20% 감소`, done: false },
+            { id: baseId + 3, text: `[3주차] 리플레이 분석으로 초반 라인전/교전 승률 55% 이상 끌어올리기`, done: false },
+            { id: baseId + 4, text: `[4주차] 승급전 집중 관리로 "${subGoal}" 티어 안착 달성`, done: false }
+          ],
+          monthly: [
+            { id: baseId + 11, text: `[1개월차] 기본기·멘탈 루틴 확립 및 "${subGoal}" 승급 완료`, done: false },
+            { id: baseId + 12, text: `[2개월차] 상위 티어 매크로·오브젝트 운영 체득 및 승률 55% 유지`, done: false },
+            { id: baseId + 13, text: `[3개월차] "${mainGoal}" 최종 티어 달성 및 시즌 목표 완수`, done: false }
+          ]
+        };
+      }
+
+      if (domain.key === 'study') {
+        return {
+          weekly: [
+            { id: baseId + 1, text: `[1주차] "${subGoal}" 전체 출제 범위 1회독 및 핵심 개념 단권화`, done: false },
+            { id: baseId + 2, text: `[2주차] 최근 기출문제 유형별 집중 풀이 및 취약 단원 보완`, done: false },
+            { id: baseId + 3, text: `[3주차] 실전 시간 제한 모의고사 3회 풀이 및 오답 노트 압축`, done: false },
+            { id: baseId + 4, text: `[4주차] 고빈도 암기·오답 최종 복습으로 "${subGoal}" 합격권 점수 확보`, done: false }
+          ],
+          monthly: [
+            { id: baseId + 11, text: `[1개월차] 이론 기반 확립 및 "${subGoal}" 목표 성취도 달성`, done: false },
+            { id: baseId + 12, text: `[2개월차] 기출·실전 문제 풀이 속도 및 정확도 합격선 상회`, done: false },
+            { id: baseId + 13, text: `[3개월차] "${mainGoal}" 최종 시험 응시 및 합격 달성`, done: false }
+          ]
+        };
+      }
+
+      if (domain.key === 'maker') {
+        return {
+          weekly: [
+            { id: baseId + 1, text: `[1주차] "${subGoal}" 요구사항 정의 및 핵심 구조·프로토타입 구축`, done: false },
+            { id: baseId + 2, text: `[2주차] 주요 기능 단위 구현 완료 및 중간 동작 검증`, done: false },
+            { id: baseId + 3, text: `[3주차] 엣지 케이스 수정, 리팩토링 및 UI/결과물 완성도 고도화`, done: false },
+            { id: baseId + 4, text: `[4주차] 전체 통합 테스트 및 "${subGoal}" 결과물 배포·정리`, done: false }
+          ],
+          monthly: [
+            { id: baseId + 11, text: `[1개월차] MVP(최소 기능 제품) 완성 및 "${subGoal}" 달성`, done: false },
+            { id: baseId + 12, text: `[2개월차] 심화 기능 확장 및 피드백 기반 품질 고도화`, done: false },
+            { id: baseId + 13, text: `[3개월차] "${mainGoal}" 최종 완성 및 포트폴리오/산출물 공개`, done: false }
+          ]
+        };
+      }
+
+      return {
+        weekly: [
+          { id: baseId + 1, text: `[1주차] "${subGoal}" 기초 실행 루틴 주 5회 이상 습관화하기`, done: false },
+          { id: baseId + 2, text: `[2주차] 중간 진척도 점검 및 가장 막히는 병목 구간 보완하기`, done: false },
+          { id: baseId + 3, text: `[3주차] "${mainGoal}" 연계 실전 적용 강도 높이기`, done: false },
+          { id: baseId + 4, text: `[4주차] 이번 달 "${subGoal}" 달성 평가 및 다음 달 계획 고도화`, done: false }
+        ],
+        monthly: [
+          { id: baseId + 11, text: `[1개월차] "${subGoal}" 안정적 완수 및 꾸준한 자기관리 루틴 확립`, done: false },
+          { id: baseId + 12, text: `[2개월차] "${mainGoal}" 핵심 마일스톤 75% 달성 및 심화 확장`, done: false },
+          { id: baseId + 13, text: `[3개월차] "${mainGoal}" 최종 완성 및 성취 회고 정리`, done: false }
+        ]
+      };
+    }
+
+    // ==========================================
+    // 3. INITIALIZATION ON PAGE LOAD
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (STATE.apiKey) {
+        document.getElementById('apiKeyInput').value = STATE.apiKey;
+        STATE.demoMode = false;
+        document.getElementById('demoModeToggle').checked = false;
+        updateDemoModeUI();
+      }
+
+      loadFromLocalStorage();
+      initTimelineChart();
+      draw2DCoordinateMap();
+      startSimulationCanvasLoop();
+
+      recordTimelinePoint('세션 시작');
+      updateTaskTabVisibility();
+      renderTasks();
+      renderDiaryList();
+      updateGoalDayUI();
+      updateAllUI();
+    });
+
+    function loadFromLocalStorage() {
+      try {
+        const savedFinal = localStorage.getItem('affective_v4_final_goal');
+        const savedStep = localStorage.getItem('affective_v4_step_goal');
+        const savedStartDate = localStorage.getItem('affective_v4_goal_start_date');
+        const savedDayOffset = localStorage.getItem('affective_v4_day_offset');
+        const savedDaily = localStorage.getItem('affective_v4_daily_tasks');
+        const savedWeekly = localStorage.getItem('affective_v4_weekly_tasks');
+        const savedMonthly = localStorage.getItem('affective_v4_monthly_tasks');
+        const savedWMGen = localStorage.getItem('affective_v4_wm_generated');
+        const savedManualAch = localStorage.getItem('affective_v4_manual_ach');
+        const savedDiaries = localStorage.getItem('affective_diaries');
+        const savedYesterday = localStorage.getItem('affective_yesterday_snapshot');
+        const savedCapacity = localStorage.getItem('affective_user_max_capacity');
+
+        if (savedYesterday) {
+          STATE.yesterday = { ...DEFAULT_YESTERDAY_SNAPSHOT, ...JSON.parse(savedYesterday) };
+        }
+        if (savedCapacity && savedCapacity !== 'null') {
+          STATE.userMaxCapacity = JSON.parse(savedCapacity);
+        }
+        if (savedFinal !== null) document.getElementById('bigGoalInput').value = savedFinal;
+        if (savedStep !== null) document.getElementById('smallGoalInput').value = savedStep;
+        STATE.lastGoalSignature = `${(savedFinal || '').trim()}||${(savedStep || '').trim()}`;
+
+        if ((savedFinal || '').trim() || (savedStep || '').trim()) {
+          STATE.detectedDomain = classifyGoalDomain((savedFinal || '').trim(), (savedStep || '').trim());
+        }
+
+        if (savedStartDate) {
+          STATE.goalStartDate = savedStartDate;
+          document.getElementById('goalStartDateInput').value = savedStartDate;
+        }
+        if (savedDayOffset) STATE.dayOffset = Number(savedDayOffset) || 0;
+        if (savedDaily) STATE.dailyTasks = JSON.parse(savedDaily);
+        if (savedWeekly) STATE.weeklyTasks = JSON.parse(savedWeekly);
+        if (savedMonthly) STATE.monthlyTasks = JSON.parse(savedMonthly);
+        if (savedWMGen === 'true') STATE.weeklyMonthlyGenerated = true;
+        if (savedManualAch !== null && savedManualAch !== 'null') {
+          STATE.manualAchievement = Number(savedManualAch);
+        }
+        if (savedDiaries) STATE.diaryEntries = JSON.parse(savedDiaries);
+      } catch (e) {
+        console.warn('LocalStorage read error:', e);
+      }
+    }
+
+    function saveGoalsToStorage() {
+      localStorage.setItem('affective_v4_final_goal', document.getElementById('bigGoalInput').value);
+      localStorage.setItem('affective_v4_step_goal', document.getElementById('smallGoalInput').value);
+      if (STATE.goalStartDate) {
+        localStorage.setItem('affective_v4_goal_start_date', STATE.goalStartDate);
+      } else {
+        localStorage.removeItem('affective_v4_goal_start_date');
+      }
+      localStorage.setItem('affective_v4_day_offset', String(STATE.dayOffset || 0));
+      localStorage.setItem('affective_v4_daily_tasks', JSON.stringify(STATE.dailyTasks));
+      localStorage.setItem('affective_v4_weekly_tasks', JSON.stringify(STATE.weeklyTasks));
+      localStorage.setItem('affective_v4_monthly_tasks', JSON.stringify(STATE.monthlyTasks));
+      localStorage.setItem('affective_v4_wm_generated', String(STATE.weeklyMonthlyGenerated));
+      localStorage.setItem('affective_v4_manual_ach', String(STATE.manualAchievement));
+      localStorage.setItem('affective_user_max_capacity', JSON.stringify(STATE.userMaxCapacity));
+      updateSystemPromptViewer();
+    }
+
+    async function onGoalFieldFinished(forceTrigger = false) {
+      const finalGoal = document.getElementById('bigGoalInput').value.trim();
+      const stepGoal = document.getElementById('smallGoalInput').value.trim();
+
+      if (!finalGoal && !stepGoal) {
+        saveGoalsToStorage();
+        updateGoalDayUI();
+        return;
+      }
+
+      const signature = `${finalGoal}||${stepGoal}`;
+      const isNewGoal = signature !== STATE.lastGoalSignature;
+
+      if (!STATE.goalStartDate) {
+        STATE.goalStartDate = getTodayDateString();
+        STATE.dayOffset = 0;
+        document.getElementById('goalStartDateInput').value = STATE.goalStartDate;
+        recordTimelinePoint('목표 설정 (1일차)');
+      }
+
+      if (isNewGoal || forceTrigger) {
+        STATE.lastGoalSignature = signature;
+        STATE.variationSeed = 0;
+        const domain = classifyGoalDomain(finalGoal, stepGoal);
+        STATE.detectedDomain = domain;
+        const dayNum = getGoalDayNumber() || 1;
+
+        if (!STATE.demoMode && STATE.apiKey) {
+          const aiDaily = await generateDailyTasksViaGemini(finalGoal, stepGoal, STATE.difficulty, dayNum, []);
+          STATE.dailyTasks = aiDaily || buildDomainTailoredDailyTasks(finalGoal, stepGoal, STATE.difficulty, dayNum, STATE.variationSeed);
+        } else {
+          STATE.dailyTasks = buildDomainTailoredDailyTasks(finalGoal, stepGoal, STATE.difficulty, dayNum, STATE.variationSeed);
+        }
+
+        STATE.manualAchievement = null;
+        STATE.activeTaskTab = 'daily';
+        renderTasks();
+
+        STATE.awaitingWeeklyMonthlyApproval = true;
+        document.getElementById('weeklyMonthlyAskBanner').classList.remove('hidden');
+
+        const goalLabel = finalGoal && stepGoal
+          ? `최종 목표 <strong>"${escapeHtml(finalGoal)}"</strong>과 단계 목표 <strong>"${escapeHtml(stepGoal)}"</strong>`
+          : `목표 <strong>"${escapeHtml(finalGoal || stepGoal)}"</strong>`;
+
+        appendChatMessage('ai', `
+          ${domain.icon} ${goalLabel}을(를) <strong>[${domain.label}]</strong> 분야로 분석했습니다!<br/>
+          오늘부터 <strong>${dayNum}일차</strong>로 기록하며, 해당 목표 특성에 맞춘 <strong>오늘의 일일 과제 3가지</strong>를 구성했어요.<br/>
+          <span class="text-cyan-300 text-[11px]">💡 혹시 배정된 개수가 현재 체력·실력보다 많다면 채팅으로 "나는 지금 한 번에 5개가 최대야"처럼 말씀해 주세요. 즉시 맞춰드립니다!</span><br/><br/>
+          추가로 이 목표에 맞춘 <strong>주간 과제</strong>와 <strong>월간 과제</strong>도 함께 내드릴까요?
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button onclick="acceptWeeklyMonthlyTasks()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition">
+              ⭕ 네, 주간·월간 과제도 만들어 주세요
+            </button>
+            <button onclick="declineWeeklyMonthlyTasks()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-[11px] transition">
+              ❌ 아니요, 일일 과제만 할게요
+            </button>
+          </div>
+        `);
+      }
+
+      saveGoalsToStorage();
+      updateGoalDayUI();
+      updateAllUI();
+    }
+
+    async function refreshVariedDailyTasks(advanceNextDay = false) {
+      const finalGoal = document.getElementById('bigGoalInput').value.trim();
+      const stepGoal = document.getElementById('smallGoalInput').value.trim();
+
+      if (!finalGoal && !stepGoal) {
+        alert('먼저 최종 목표 또는 단계 목표를 입력해 주세요!');
+        return;
+      }
+
+      if (advanceNextDay) {
+        STATE.dayOffset = (STATE.dayOffset || 0) + 1;
+      }
+      STATE.variationSeed = (STATE.variationSeed || 0) + 1;
+
+      const dayNum = getGoalDayNumber() || 1;
+      const previousTexts = STATE.dailyTasks.map(t => t.text);
+
+      if (!STATE.demoMode && STATE.apiKey) {
+        const aiDaily = await generateDailyTasksViaGemini(finalGoal, stepGoal, STATE.difficulty, dayNum, previousTexts);
+        STATE.dailyTasks = aiDaily || buildDomainTailoredDailyTasks(finalGoal, stepGoal, STATE.difficulty, dayNum, STATE.variationSeed);
+      } else {
+        STATE.dailyTasks = buildDomainTailoredDailyTasks(finalGoal, stepGoal, STATE.difficulty, dayNum, STATE.variationSeed);
+      }
+
+      STATE.manualAchievement = null;
+      switchTaskTab('daily');
+      saveGoalsToStorage();
+      updateGoalDayUI();
+      recordTimelinePoint(advanceNextDay ? `${dayNum}일차 새 과제` : '과제 변형 재설계');
+
+      if (advanceNextDay) {
+        appendChatMessage('ai', `⏭️ 목표 도전 <strong>${dayNum}일차</strong>로 넘어왔습니다! 어제와 겹치지 않도록 <strong>${STATE.detectedDomain?.label || '목표'}</strong> 맞춤형 새 일일 과제 3가지를 준비했어요.`);
+      }
+    }
+
+    async function acceptWeeklyMonthlyTasks() {
+      const finalGoal = document.getElementById('bigGoalInput').value.trim();
+      const stepGoal = document.getElementById('smallGoalInput').value.trim();
+
+      STATE.awaitingWeeklyMonthlyApproval = false;
+      document.getElementById('weeklyMonthlyAskBanner').classList.add('hidden');
+
+      if (!finalGoal && !stepGoal) {
+        alert('먼저 최종 목표 또는 단계 목표를 입력해 주세요!');
+        return;
+      }
+
+      if (!STATE.demoMode && STATE.apiKey) {
+        try {
+          const generated = await generateWeeklyMonthlyViaGemini(finalGoal, stepGoal);
+          if (generated) {
+            STATE.weeklyTasks = generated.weekly;
+            STATE.monthlyTasks = generated.monthly;
+          } else {
+            const fallback = buildDomainTailoredWeeklyMonthlyTasks(finalGoal, stepGoal);
+            STATE.weeklyTasks = fallback.weekly;
+            STATE.monthlyTasks = fallback.monthly;
+          }
+        } catch (e) {
+          const fallback = buildDomainTailoredWeeklyMonthlyTasks(finalGoal, stepGoal);
+          STATE.weeklyTasks = fallback.weekly;
+          STATE.monthlyTasks = fallback.monthly;
+        }
+      } else {
+        const built = buildDomainTailoredWeeklyMonthlyTasks(finalGoal, stepGoal);
+        STATE.weeklyTasks = built.weekly;
+        STATE.monthlyTasks = built.monthly;
+      }
+
+      STATE.weeklyMonthlyGenerated = true;
+      updateTaskTabVisibility();
+      switchTaskTab('weekly');
+      saveGoalsToStorage();
+      recordTimelinePoint('주간·월간 과제 생성');
+
+      appendChatMessage('ai', `
+        🗓️ <strong>${STATE.detectedDomain?.label || '입력하신 목표'}</strong> 로드맵에 맞춰 <strong>주간 과제(4단계)</strong>와 <strong>월간 과제(3단계)</strong>를 모두 생성했습니다.<br/>
+        좌측 <strong>[📌 오늘의 일일 과제] · [🗓️ 주간 과제] · [📆 월간 과제]</strong> 탭을 눌러 언제든 확인하고 체크할 수 있어요!
+      `);
+    }
+
+    function declineWeeklyMonthlyTasks() {
+      STATE.awaitingWeeklyMonthlyApproval = false;
+      document.getElementById('weeklyMonthlyAskBanner').classList.add('hidden');
+      appendChatMessage('ai', '알겠습니다! 우선 <strong>오늘의 일일 과제</strong>에 집중하면서 차근차근 시작해 봐요. 나중에 주간·월간 과제가 필요해지면 언제든 말씀해 주세요!');
+    }
+
+    function updateTaskTabVisibility() {
+      const wBtn = document.getElementById('tabWeeklyBtn');
+      const mBtn = document.getElementById('tabMonthlyBtn');
+      if (STATE.weeklyMonthlyGenerated) {
+        wBtn.classList.remove('hidden');
+        mBtn.classList.remove('hidden');
+      } else {
+        wBtn.classList.add('hidden');
+        mBtn.classList.add('hidden');
+      }
+    }
+
+    function switchTaskTab(tab) {
+      STATE.activeTaskTab = tab;
+      const tabs = {
+        daily: document.getElementById('tabDailyBtn'),
+        weekly: document.getElementById('tabWeeklyBtn'),
+        monthly: document.getElementById('tabMonthlyBtn')
+      };
+      Object.entries(tabs).forEach(([key, btn]) => {
+        if (!btn) return;
+        if (key === tab) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white transition';
+        } else {
+          btn.className = (key !== 'daily' && !STATE.weeklyMonthlyGenerated ? 'hidden ' : '') +
+            'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+      renderTasks();
+    }
+
+    function updateGoalStartDate(dateStr) {
+      if (!dateStr) return;
+      STATE.goalStartDate = dateStr;
+      STATE.dayOffset = 0;
+      saveGoalsToStorage();
+      updateGoalDayUI();
+      updateAllUI();
+    }
+
+    function resetGoalsAndTasks() {
+      document.getElementById('bigGoalInput').value = '';
+      document.getElementById('smallGoalInput').value = '';
+      document.getElementById('goalStartDateInput').value = '';
+      STATE.goalStartDate = null;
+      STATE.dayOffset = 0;
+      STATE.variationSeed = 0;
+      STATE.lastGoalSignature = '';
+      STATE.detectedDomain = null;
+      STATE.userMaxCapacity = null;
+      STATE.awaitingWeeklyMonthlyApproval = false;
+      STATE.weeklyMonthlyGenerated = false;
+      STATE.activeTaskTab = 'daily';
+      STATE.dailyTasks = [];
+      STATE.weeklyTasks = [];
+      STATE.monthlyTasks = [];
+      STATE.manualAchievement = null;
+
+      document.getElementById('weeklyMonthlyAskBanner').classList.add('hidden');
+      updateTaskTabVisibility();
+      switchTaskTab('daily');
+      saveGoalsToStorage();
+      updateGoalDayUI();
+      updateAllUI();
+    }
+
+    function updateGoalDayUI() {
+      const dayNum = getGoalDayNumber();
+      const badge = document.getElementById('goalDayBadge');
+      const domainBadge = document.getElementById('goalDomainBadge');
+      const capBadge = document.getElementById('capacityBadge');
+      const summaryText = document.getElementById('goalDaySummaryText');
+      const streakLabel = document.getElementById('streakLabel');
+      const finalVal = document.getElementById('bigGoalInput').value.trim();
+      const stepVal = document.getElementById('smallGoalInput').value.trim();
+
+      if (STATE.detectedDomain && (finalVal || stepVal)) {
+        domainBadge.classList.remove('hidden');
+        domainBadge.textContent = `${STATE.detectedDomain.icon} ${STATE.detectedDomain.label}`;
+      } else {
+        domainBadge.classList.add('hidden');
+      }
+
+      if (STATE.userMaxCapacity && (finalVal || stepVal)) {
+        capBadge.classList.remove('hidden');
+        capBadge.textContent = `📌 최대 ${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit} 기준`;
+      } else {
+        capBadge.classList.add('hidden');
+      }
+
+      if (dayNum !== null && (finalVal || stepVal || STATE.goalStartDate)) {
+        badge.textContent = `🔥 목표 ${dayNum}일차`;
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        summaryText.innerHTML = `시작일 <strong>${STATE.goalStartDate}</strong> 기준 · 오늘은 목표 도전 <strong class="text-amber-300 text-sm">${dayNum}일차</strong>입니다!`;
+        if (streakLabel) {
+          streakLabel.textContent = `목표 진행 ${dayNum}일차 · 달성도 ${getCurrentAchievementPercent()}%`;
+        }
+      } else {
+        badge.textContent = '⏳ 목표 미설정';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+        summaryText.innerHTML = `목표를 입력하면 분야를 자동 분석해 오늘부터 <strong class="text-sky-300">1일차</strong> 맞춤 <strong class="text-sky-300">일일 과제</strong>를 생성합니다.`;
+        if (streakLabel) {
+          streakLabel.textContent = '목표 입력 시 진행 일차 자동 표시';
+        }
+      }
+    }
+
+    // ==========================================
+    // 4. API KEY & DEMO MODE CONTROLS
+    // ==========================================
+    function saveApiKey() {
+      const val = document.getElementById('apiKeyInput').value.trim();
+      STATE.apiKey = val;
+      localStorage.setItem('affective_gemini_key', val);
+      if (val) {
+        STATE.demoMode = false;
+        document.getElementById('demoModeToggle').checked = false;
+      } else {
+        STATE.demoMode = true;
+        document.getElementById('demoModeToggle').checked = true;
+      }
+      updateDemoModeUI();
+      alert(val ? 'Gemini API 키가 브라우저에 안전하게 저장되었습니다. 실시간 AI 응답 모드로 전환됩니다.' : 'API 키가 비어 있어 데모 모드로 전환됩니다.');
+    }
+
+    function toggleDemoMode() {
+      STATE.demoMode = document.getElementById('demoModeToggle').checked;
+      updateDemoModeUI();
+    }
+
+    function updateDemoModeUI() {
+      const label = document.getElementById('demoModeLabel');
+      if (STATE.demoMode) {
+        label.textContent = '데모 모드 ON';
+        label.className = 'text-xs font-medium text-emerald-400';
+      } else {
+        label.textContent = '실시간 Gemini API ON';
+        label.className = 'text-xs font-medium text-sky-400';
+      }
+    }
+
+    // ==========================================
+    // 5. WEBCAM & MEDIAPIPE FACE LANDMARKER + SIMULATION
+    // ==========================================
+    async function toggleWebcam() {
+      if (STATE.webcamActive) {
+        stopWebcam();
+      } else {
+        await startWebcam();
+      }
+    }
+
+    async function startWebcam() {
+      const video = document.getElementById('webcamVideo');
+      const btn = document.getElementById('webcamBtn');
+      const badge = document.getElementById('visionSourceBadge');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 360 }, audio: false });
+        STATE.videoStream = stream;
+        video.srcObject = stream;
+        await video.play();
+
+        STATE.webcamActive = true;
+        video.classList.remove('hidden');
+        if (video.videoWidth && video.videoHeight) {
+          document.getElementById('cameraContainer').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+        }
+        btn.textContent = '⏹ 웹캠 끄기';
+        btn.className = 'px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-medium transition';
+        badge.textContent = '실시간 웹캠 + 468 랜드마크 추적 중';
+
+        if (!STATE.faceLandmarker && window._mpReady) {
+          const { FaceLandmarker, FilesetResolver } = window._mpReady;
+          const filesetResolver = await FilesetResolver.forVisionTasks(
+            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+          );
+          STATE.faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+            baseOptions: {
+              modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+              delegate: 'GPU'
+            },
+            outputFaceBlendshapes: true,
+            runningMode: 'VIDEO',
+            numFaces: 1
+          });
+        }
+
+        processWebcamLoop();
+      } catch (err) {
+        console.warn('Webcam unavailable, staying in simulation mode:', err);
+        alert('웹캠을 사용할 수 없거나 권한이 차단되어 시뮬레이션 분석 모드로 동작합니다.');
+        enableSimulationMode();
+      }
+    }
+
+    function stopWebcam() {
+      STATE.webcamActive = false;
+      if (STATE.videoStream) {
+        STATE.videoStream.getTracks().forEach(t => t.stop());
+        STATE.videoStream = null;
+      }
+      const video = document.getElementById('webcamVideo');
+      video.classList.add('hidden');
+      document.getElementById('cameraContainer').style.aspectRatio = '4 / 3';
+      const btn = document.getElementById('webcamBtn');
+      btn.textContent = '📷 웹캠 켜기';
+      btn.className = 'px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium transition';
+      document.getElementById('visionSourceBadge').textContent = '시뮬레이션 분석 중 · 468 Landmarks';
+    }
+
+    function enableSimulationMode() {
+      if (STATE.webcamActive) stopWebcam();
+      document.getElementById('visionSourceBadge').textContent = '시뮬레이션 분석 중 · 468 Landmarks';
+    }
+
+    function setCameraPan(val, fromAuto = false) {
+      const num = Math.max(-25, Math.min(25, Number(val)));
+      STATE.camPanX = num;
+      if (!fromAuto && STATE.autoCenterFace) {
+        STATE.autoCenterFace = false;
+        const btn = document.getElementById('autoCenterBtn');
+        if (btn) btn.className = 'px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-medium transition';
+      }
+      const slider = document.getElementById('camPanSlider');
+      const label = document.getElementById('camPanValue');
+      const wrapper = document.getElementById('cameraFrameWrapper');
+      if (slider) slider.value = num;
+      if (label) label.textContent = (num > 0 ? '+' : '') + num + '%';
+      if (wrapper) {
+        const zoom = num !== 0 ? 1.15 : 1.0;
+        wrapper.style.transform = `translateX(${num}%) scale(${zoom})`;
+      }
+    }
+
+    function toggleAutoCenterFace() {
+      STATE.autoCenterFace = !STATE.autoCenterFace;
+      const btn = document.getElementById('autoCenterBtn');
+      if (STATE.autoCenterFace) {
+        btn.textContent = '🎯 자동중앙 ON';
+        btn.className = 'px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-500/50 font-semibold transition';
+      } else {
+        btn.textContent = '🎯 얼굴 자동중앙';
+        btn.className = 'px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-medium transition';
+      }
+    }
+
+    function resetCameraPan() {
+      STATE.autoCenterFace = false;
+      const btn = document.getElementById('autoCenterBtn');
+      if (btn) {
+        btn.textContent = '🎯 얼굴 자동중앙';
+        btn.className = 'px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-medium transition';
+      }
+      setCameraPan(0, true);
+    }
+
+    function calibrateBaseline() {
+      STATE.baseline = {
+        fatigue: STATE.emotions.fatigue - 12,
+        tension: STATE.emotions.tension - 10,
+        vitality: 0
+      };
+      applyEmotionPreset('calm');
+      recordTimelinePoint('기준선 보정');
+      alert('현재 무표정 상태를 기준으로 개인별 표정 편차 보정(Baseline Calibration)이 완료되었습니다.');
+    }
+
+    function processWebcamLoop() {
+      if (!STATE.webcamActive) return;
+      const video = document.getElementById('webcamVideo');
+      const canvas = document.getElementById('landmarkCanvas');
+      const ctx = canvas.getContext('2d');
+
+      if (video.videoWidth && video.videoHeight && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        document.getElementById('cameraContainer').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (STATE.faceLandmarker && video.readyState >= 2) {
+        const results = STATE.faceLandmarker.detectForVideo(video, performance.now());
+        if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+          const landmarks = results.faceLandmarks[0];
+
+          if (STATE.autoCenterFace && landmarks[1]) {
+            const mirroredNoseX = 1 - landmarks[1].x;
+            const targetShift = Math.max(-25, Math.min(25, Math.round((0.5 - mirroredNoseX) * 100)));
+            if (Math.abs(targetShift - STATE.camPanX) >= 1) {
+              setCameraPan(targetShift, true);
+            }
+          }
+
+          const ovalIndices = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ovalIndices.forEach((idx, i) => {
+            const pt = landmarks[idx];
+            if (!pt) return;
+            const x = (1 - pt.x) * canvas.width;
+            const y = pt.y * canvas.height;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+          for (let i = 0; i < landmarks.length; i += 2) {
+            const pt = landmarks[i];
+            const x = (1 - pt.x) * canvas.width;
+            const y = pt.y * canvas.height;
+            ctx.beginPath();
+            ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
+            const shapes = {};
+            results.faceBlendshapes[0].categories.forEach(c => { shapes[c.categoryName] = c.score; });
+
+            const smile = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) * 50;
+            const browDown = ((shapes.browDownLeft || 0) + (shapes.browDownRight || 0)) * 50;
+            const eyeBlink = ((shapes.eyeBlinkLeft || 0) + (shapes.eyeBlinkRight || 0)) * 50;
+            const jawOpen = (shapes.jawOpen || 0) * 60;
+
+            const vitality = Math.min(98, Math.max(8, Math.round(25 + smile * 1.3)));
+            const tension = Math.min(95, Math.max(5, Math.round(10 + browDown * 1.4)));
+            const fatigue = Math.min(95, Math.max(8, Math.round(12 + eyeBlink * 1.1 + jawOpen * 0.7)));
+            const calm = Math.min(96, Math.max(10, Math.round(100 - (tension * 0.5 + fatigue * 0.4))));
+            const focus = Math.min(99, Math.max(15, Math.round(92 - eyeBlink * 0.9 - jawOpen * 0.6)));
+
+            updateAffectiveMetrics({ fatigue, vitality, tension, calm, focus }, false);
+          }
+        }
+      }
+
+      requestAnimationFrame(processWebcamLoop);
+    }
+
+    function startSimulationCanvasLoop() {
+      const canvas = document.getElementById('landmarkCanvas');
+      const ctx = canvas.getContext('2d');
+      let tick = 0;
+
+      function renderSim() {
+        if (!STATE.webcamActive) {
+          tick += 0.03;
+          ctx.fillStyle = '#050b18';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.lineWidth = 1;
+          for (let x = 0; x < canvas.width; x += 30) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+          }
+          for (let y = 0; y < canvas.height; y += 30) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+          }
+
+          const cx = canvas.width / 2;
+          const cy = canvas.height / 2 - 12;
+          const breatheY = Math.sin(tick) * 2.5;
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + breatheY, 68, 88, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const v = STATE.valence;
+          const f = STATE.emotions.fatigue / 100;
+          const eyeOpen = Math.max(2, 8 * (1 - f * 0.7));
+
+          ctx.strokeStyle = '#34d399';
+          ctx.beginPath(); ctx.ellipse(cx - 26, cy - 16 + breatheY, 13, eyeOpen, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(cx + 26, cy - 16 + breatheY, 13, eyeOpen, 0, 0, Math.PI * 2); ctx.stroke();
+
+          const gazeShift = STATE.emotions.focus < 50 ? Math.sin(tick * 2.5) * 6 : 0;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(cx - 26 + gazeShift, cy - 16 + breatheY, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 26 + gazeShift, cy - 16 + breatheY, 3, 0, Math.PI * 2); ctx.fill();
+
+          ctx.strokeStyle = v >= 0 ? '#34d399' : '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 22, cy + 34 + breatheY);
+          ctx.quadraticCurveTo(cx, cy + 34 + v * 18 + breatheY, cx + 22, cy + 34 + breatheY);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.75)';
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 14) {
+            const px = cx + Math.cos(a) * 68;
+            const py = cy + breatheY + Math.sin(a) * 88;
+            ctx.beginPath(); ctx.arc(px, py, 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        requestAnimationFrame(renderSim);
+      }
+      renderSim();
+    }
+
+    function applyEmotionPreset(preset) {
+      const presets = {
+        vitality:   { fatigue: 10, vitality: 86, tension: 12, calm: 70, focus: 91 },
+        fatigue:    { fatigue: 84, vitality: 14, tension: 28, calm: 35, focus: 42 },
+        tension:    { fatigue: 36, vitality: 18, tension: 82, calm: 24, focus: 54 },
+        calm:       { fatigue: 15, vitality: 38, tension: 12, calm: 82, focus: 80 },
+        distracted: { fatigue: 62, vitality: 22, tension: 45, calm: 38, focus: 34 }
+      };
+      const data = presets[preset] || presets.calm;
+      updateAffectiveMetrics(data, true);
+      const labelMap = {
+        vitality: '활력 감지',
+        fatigue: '피로 감지',
+        tension: '긴장 감지',
+        calm: '평온 전환',
+        distracted: '집중 저하'
+      };
+      recordTimelinePoint(labelMap[preset]);
+    }
+
+    // ==========================================
+    // 6. EMOTIONAL RESILIENCE & YESTERDAY COMPARISON
+    // ==========================================
+    function updateResilienceTracker() {
+      const isNegativeNow = STATE.valence < -0.10 || STATE.emotions.fatigue >= 58 || STATE.emotions.tension >= 58;
+      const isRecoveredNow = STATE.valence >= 0.05 && STATE.emotions.fatigue < 50 && STATE.emotions.tension < 50;
+
+      if (isNegativeNow && !STATE.resilience.inNegativeState) {
+        STATE.resilience.inNegativeState = true;
+        STATE.resilience.negativeEnteredAt = Date.now();
+      } else if (isRecoveredNow && STATE.resilience.inNegativeState) {
+        const elapsedSec = Math.max(1, Math.round((Date.now() - STATE.resilience.negativeEnteredAt) / 1000));
+        STATE.resilience.inNegativeState = false;
+        STATE.resilience.negativeEnteredAt = null;
+        STATE.resilience.lastRecoverySec = elapsedSec;
+        STATE.resilience.recoveryCount += 1;
+
+        const speedBonus = elapsedSec <= 15 ? 8 : (elapsedSec <= 40 ? 5 : 3);
+        STATE.resilience.score = Math.min(99, STATE.resilience.score + speedBonus);
+        recordTimelinePoint(`정서 회복 (${elapsedSec}초)`);
+      }
+    }
+
+    function saveTodayAsYesterdaySnapshot() {
+      const avgV = STATE.trail.length > 0
+        ? Number((STATE.trail.reduce((s, p) => s + p.v, 0) / STATE.trail.length).toFixed(2))
+        : STATE.valence;
+      const avgA = STATE.trail.length > 0
+        ? Number((STATE.trail.reduce((s, p) => s + p.a, 0) / STATE.trail.length).toFixed(2))
+        : STATE.arousal;
+
+      STATE.yesterday = {
+        label: '저장된 어제 스냅샷',
+        avgValence: avgV,
+        avgArousal: avgA,
+        avgFocus: STATE.emotions.focus,
+        achievement: getCurrentAchievementPercent(),
+        resilienceScore: STATE.resilience.score,
+        recoverySec: STATE.resilience.lastRecoverySec || 30,
+        trail: [...STATE.trail]
+      };
+      localStorage.setItem('affective_yesterday_snapshot', JSON.stringify(STATE.yesterday));
+      updateAllUI();
+      alert('현재 오늘의 감정 궤적·집중도·목표 달성도·회복탄력성 지수가 다음 비교를 위한 [어제의 나] 스냅샷으로 저장되었습니다!');
+    }
+
+    function updateYesterdayComparisonUI() {
+      const y = STATE.yesterday;
+      const yVStr = (y.avgValence >= 0 ? '+' : '') + y.avgValence.toFixed(2);
+      document.getElementById('yesterdayBaselineTag').textContent = `어제 기준: V ${yVStr} · 집중 ${y.avgFocus}%`;
+
+      const curVStr = (STATE.valence >= 0 ? '+' : '') + STATE.valence.toFixed(2);
+      const vDiff = Number((STATE.valence - y.avgValence).toFixed(2));
+      const vDeltaEl = document.getElementById('cmpValenceDelta');
+      document.getElementById('cmpValenceToday').textContent = curVStr;
+      document.getElementById('cmpValenceSub').textContent = `어제 ${yVStr} 대비`;
+      if (vDiff >= 0) {
+        vDeltaEl.textContent = `+${vDiff.toFixed(2)} ↑`;
+        vDeltaEl.className = 'text-[11px] font-bold text-emerald-400';
+      } else {
+        vDeltaEl.textContent = `${vDiff.toFixed(2)} ↓`;
+        vDeltaEl.className = 'text-[11px] font-bold text-amber-400';
+      }
+
+      const curFocus = STATE.emotions.focus;
+      const fDiff = curFocus - y.avgFocus;
+      const fDeltaEl = document.getElementById('cmpFocusDelta');
+      document.getElementById('cmpFocusToday').textContent = `${curFocus}%`;
+      document.getElementById('cmpFocusSub').textContent = `어제 ${y.avgFocus}% 대비`;
+      if (fDiff >= 0) {
+        fDeltaEl.textContent = `+${fDiff}% ↑`;
+        fDeltaEl.className = 'text-[11px] font-bold text-emerald-400';
+      } else {
+        fDeltaEl.textContent = `${fDiff}% ↓`;
+        fDeltaEl.className = 'text-[11px] font-bold text-amber-400';
+      }
+
+      const curAch = getCurrentAchievementPercent();
+      const aDiff = curAch - y.achievement;
+      const aDeltaEl = document.getElementById('cmpAchDelta');
+      document.getElementById('cmpAchToday').textContent = `${curAch}%`;
+      document.getElementById('cmpAchSub').textContent = `어제 ${y.achievement}% 대비`;
+      if (aDiff > 0) {
+        aDeltaEl.textContent = `+${aDiff}% ↑`;
+        aDeltaEl.className = 'text-[11px] font-bold text-emerald-400';
+      } else if (aDiff === 0) {
+        aDeltaEl.textContent = '동일 (0%)';
+        aDeltaEl.className = 'text-[11px] font-bold text-sky-400';
+      } else {
+        aDeltaEl.textContent = `${aDiff}%`;
+        aDeltaEl.className = 'text-[11px] font-bold text-slate-400';
+      }
+
+      const rScore = STATE.resilience.score;
+      const rDiff = rScore - y.resilienceScore;
+      document.getElementById('resilienceScoreText').textContent = `${rScore}점`;
+      const rDeltaEl = document.getElementById('resilienceDeltaText');
+      if (rDiff >= 0) {
+        rDeltaEl.textContent = `+${rDiff}점 ↑`;
+        rDeltaEl.className = 'text-[11px] font-bold text-emerald-400';
+      } else {
+        rDeltaEl.textContent = `${rDiff}점 ↓`;
+        rDeltaEl.className = 'text-[11px] font-bold text-amber-400';
+      }
+
+      const dotEl = document.getElementById('resilienceStateDot');
+      const speedEl = document.getElementById('resilienceSpeedText');
+      if (STATE.resilience.inNegativeState) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        speedEl.textContent = '부정 정서 감지 · 회복 시간 측정 중';
+      } else if (STATE.resilience.lastRecoverySec !== null) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        speedEl.textContent = `최근 복귀 ${STATE.resilience.lastRecoverySec}초 (어제 ${y.recoverySec}초)`;
+      } else {
+        dotEl.className = 'w-2 h-2 rounded-full bg-sky-400';
+        speedEl.textContent = '정서 안정 균형 유지 중';
+      }
+    }
+
+    function updateAffectiveMetrics(metrics, shouldRecordTrail = true) {
+      STATE.emotions = { ...metrics };
+
+      const vRaw = ((metrics.vitality * 0.65 + metrics.calm * 0.45) - (metrics.fatigue * 0.6 + metrics.tension * 0.6)) / 100;
+      const aRaw = ((metrics.vitality * 0.55 + metrics.tension * 0.65) - (metrics.fatigue * 0.7 + metrics.calm * 0.35)) / 100;
+
+      STATE.valence = Math.max(-1, Math.min(1, Number(vRaw.toFixed(2))));
+      STATE.arousal = Math.max(-1, Math.min(1, Number(aRaw.toFixed(2))));
+
+      updateResilienceTracker();
+
+      if (shouldRecordTrail) {
+        STATE.trail.push({ v: STATE.valence, a: STATE.arousal });
+        if (STATE.trail.length > 14) STATE.trail.shift();
+      }
+
+      if (STATE.pomodoro.running) {
+        STATE.pomodoro.focusSamples.push(metrics.focus);
+        const avg = Math.round(STATE.pomodoro.focusSamples.reduce((a, b) => a + b, 0) / STATE.pomodoro.focusSamples.length);
+        document.getElementById('pomoAvgFocus').textContent = avg + '%';
+
+        if (metrics.focus < 48) {
+          STATE.pomodoro.lowFocusStreak++;
+          if (STATE.pomodoro.lowFocusStreak === 1) {
+            STATE.pomodoro.distractCount++;
+            document.getElementById('pomoDistractCount').textContent = STATE.pomodoro.distractCount + '회';
+            document.getElementById('lowFocusAlert').classList.remove('hidden');
+          }
+        } else {
+          STATE.pomodoro.lowFocusStreak = 0;
+        }
+      }
+
+      updateAllUI();
+    }
+
+    // ==========================================
+    // 7. UI SYNCHRONIZATION & 2D COORDINATE MAP
+    // ==========================================
+    function updateAllUI() {
+      const { fatigue, vitality, tension, calm, focus } = STATE.emotions;
+
+      document.getElementById('valFatigue').textContent = fatigue + '%';
+      document.getElementById('barFatigue').style.width = fatigue + '%';
+
+      document.getElementById('valVitality').textContent = vitality + '%';
+      document.getElementById('barVitality').style.width = vitality + '%';
+
+      document.getElementById('valTension').textContent = tension + '%';
+      document.getElementById('barTension').style.width = tension + '%';
+
+      document.getElementById('valCalm').textContent = calm + '%';
+      document.getElementById('barCalm').style.width = calm + '%';
+
+      document.getElementById('valFocus').textContent = focus + '%';
+      document.getElementById('barFocus').style.width = focus + '%';
+      document.getElementById('focusScoreHud').textContent = focus + '%';
+
+      let stateText = '평온 / 안정';
+      let emoji = '🌿';
+      if (fatigue >= 60) { stateText = '지침 / 피로 누적'; emoji = '😴'; }
+      else if (tension >= 60) { stateText = '긴장 / 심리적 부담'; emoji = '😰'; }
+      else if (vitality >= 60) { stateText = '활력 / 높은 몰입'; emoji = '✨'; }
+      else if (focus < 45) { stateText = '집중력 저하 / 주의 분산'; emoji = '😵'; }
+
+      document.getElementById('detectedStateText').textContent = stateText;
+      document.getElementById('detectedEmoji').textContent = emoji;
+
+      const vStr = (STATE.valence >= 0 ? '+' : '') + STATE.valence.toFixed(2);
+      const aStr = (STATE.arousal >= 0 ? '+' : '') + STATE.arousal.toFixed(2);
+      document.getElementById('valenceBadge').textContent = vStr;
+      document.getElementById('arousalBadge').textContent = aStr;
+      document.getElementById('valenceVal').textContent = vStr;
+      document.getElementById('arousalVal').textContent = aStr;
+      document.getElementById('valenceBar').style.width = ((STATE.valence + 1) * 50) + '%';
+      document.getElementById('arousalBar').style.width = ((STATE.arousal + 1) * 50) + '%';
+
+      const qLabel = document.getElementById('quadrantLabel');
+      const qDesc = document.getElementById('quadrantDesc');
+      if (STATE.valence >= 0 && STATE.arousal >= 0) {
+        qLabel.textContent = '제1사분면: 기쁨 / 활력 (+V, +A)';
+        qLabel.className = 'text-sm font-bold text-emerald-400 mt-0.5';
+        qDesc.textContent = '에너지가 높고 긍정적입니다. 심화 과제 도전과 장시간 몰입에 최적입니다.';
+      } else if (STATE.valence < 0 && STATE.arousal >= 0) {
+        qLabel.textContent = '제2사분면: 긴장 / 불안 (-V, +A)';
+        qLabel.className = 'text-sm font-bold text-amber-400 mt-0.5';
+        qDesc.textContent = '각성도가 높고 부담을 느끼고 있습니다. 짧은 호흡과 단위 세분화가 필요합니다.';
+      } else if (STATE.valence < 0 && STATE.arousal < 0) {
+        qLabel.textContent = '제3사분면: 우울 / 피로 (-V, -A)';
+        qLabel.className = 'text-sm font-bold text-indigo-400 mt-0.5';
+        qDesc.textContent = '에너지가 소진된 상태입니다. 난이도를 회복 단계로 낮추어 완주 경험을 돕습니다.';
+      } else {
+        qLabel.textContent = '제4사분면: 평온 / 이완 (+V, -A)';
+        qLabel.className = 'text-sm font-bold text-sky-400 mt-0.5';
+        qDesc.textContent = '심리적으로 안정되어 꾸준한 루틴 수행에 적합한 상태입니다.';
+      }
+
+      const personaBadge = document.getElementById('personaBadge');
+      const pomoRec = document.getElementById('pomodoroRecommendText');
+      if (fatigue >= 60 || tension >= 60 || STATE.incongruent) {
+        personaBadge.textContent = '🧸 다독임·공감형 코치';
+        personaBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+        pomoRec.textContent = '추천 비율: 피로/긴장 감지 → 15분 초단기 몰입 + 5분 휴식';
+      } else if (vitality >= 60 && focus >= 75) {
+        personaBadge.textContent = '🚀 페이스메이커·도전형 코치';
+        personaBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        pomoRec.textContent = '추천 비율: 활력/고집중 감지 → 45분 심화 몰입 + 10분 휴식';
+      } else {
+        personaBadge.textContent = '🌱 격려형 페이스메이커';
+        personaBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        pomoRec.textContent = '추천 비율: 평온 상태 → 25분 표준 집중 + 5분 휴식';
+      }
+
+      const ach = getCurrentAchievementPercent();
+      const dayNum = getGoalDayNumber();
+      const dayPart = dayNum !== null ? ` · 목표 ${dayNum}일차` : '';
+      document.getElementById('diaryContextSummary').textContent =
+        `현재 흐름: ${stateText} (V ${vStr})${dayPart} · 회복탄력성 ${STATE.resilience.score}점 · 달성도 ${ach}%`;
+
+      updateYesterdayComparisonUI();
+      updateGoalDayUI();
+      draw2DCoordinateMap();
+      updateSystemPromptViewer();
+    }
+
+    function draw2DCoordinateMap() {
+      const canvas = document.getElementById('vaCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.08)'; ctx.fillRect(cx, 0, cx, cy);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.08)'; ctx.fillRect(0, 0, cx, cy);
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.08)'; ctx.fillRect(0, cy, cx, cy);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)'; ctx.fillRect(cx, cy, cx, cy);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+      ctx.lineWidth = 1;
+      [46, 92].forEach(r => {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Noto Sans KR, sans-serif';
+      ctx.fillText('+Arousal', cx + 4, 12);
+      ctx.fillText('-Arousal', cx + 4, h - 5);
+      ctx.fillText('긴장/불안', 6, 14);
+      ctx.fillText('기쁨/활력', w - 48, 14);
+      ctx.fillText('우울/피로', 6, h - 6);
+      ctx.fillText('평온/이완', w - 48, h - 6);
+
+      const yTrail = STATE.yesterday?.trail || [];
+      if (yTrail.length > 1) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        yTrail.forEach((pt, idx) => {
+          const px = cx + pt.v * (cx - 16);
+          const py = cy - pt.a * (cy - 16);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const yAvgX = cx + (STATE.yesterday?.avgValence || 0) * (cx - 16);
+      const yAvgY = cy - (STATE.yesterday?.avgArousal || 0) * (cy - 16);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.75)';
+      ctx.beginPath();
+      ctx.arc(yAvgX, yAvgY, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(240, 171, 252, 0.85)';
+      ctx.font = '9px Noto Sans KR, sans-serif';
+      ctx.fillText('어제', yAvgX + 6, yAvgY + 3);
+
+      if (STATE.trail.length > 1) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        STATE.trail.forEach((pt, idx) => {
+          const px = cx + pt.v * (cx - 16);
+          const py = cy - pt.a * (cy - 16);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      const curX = cx + STATE.valence * (cx - 16);
+      const curY = cy - STATE.arousal * (cy - 16);
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath(); ctx.arc(curX, curY, 11, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(curX, curY, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 9px Noto Sans KR, sans-serif';
+      ctx.fillText('오늘', curX + 8, curY - 4);
+    }
+
+    // ==========================================
+    // 8. DAILY / WEEKLY / MONTHLY TASKS & ACHIEVEMENT
+    // ==========================================
+    function getActiveTaskArray() {
+      if (STATE.activeTaskTab === 'weekly') return STATE.weeklyTasks;
+      if (STATE.activeTaskTab === 'monthly') return STATE.monthlyTasks;
+      return STATE.dailyTasks;
+    }
+
+    async function setTaskDifficulty(mode, announce = false) {
+      STATE.difficulty = mode;
+      const finalGoal = document.getElementById('bigGoalInput').value.trim();
+      const stepGoal = document.getElementById('smallGoalInput').value.trim();
+
+      const badge = document.getElementById('difficultyBadge');
+      if (mode === 'recovery') {
+        badge.textContent = '🌿 회복 모드';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+        setPomodoroPreset(15, 5);
+      } else if (mode === 'deep') {
+        badge.textContent = '🔥 심화 모드';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        setPomodoroPreset(45, 10);
+      } else {
+        badge.textContent = '📘 기본 모드';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        setPomodoroPreset(25, 5);
+      }
+
+      if (finalGoal || stepGoal) {
+        const dayNum = getGoalDayNumber() || 1;
+        if (!STATE.demoMode && STATE.apiKey) {
+          const aiDaily = await generateDailyTasksViaGemini(finalGoal, stepGoal, mode, dayNum, []);
+          STATE.dailyTasks = aiDaily || buildDomainTailoredDailyTasks(finalGoal, stepGoal, mode, dayNum, STATE.variationSeed);
+        } else {
+          STATE.dailyTasks = buildDomainTailoredDailyTasks(finalGoal, stepGoal, mode, dayNum, STATE.variationSeed);
+        }
+        STATE.manualAchievement = null;
+        switchTaskTab('daily');
+      } else {
+        renderTasks();
+      }
+
+      saveGoalsToStorage();
+      recordTimelinePoint(`난이도:${mode}`);
+
+      if (announce) {
+        if (!finalGoal && !stepGoal) {
+          appendChatMessage('ai', '먼저 좌측에서 <strong>최종 목표</strong> 또는 <strong>단계 목표</strong>를 입력해 주시면 목표 분야와 현재 컨디션에 맞춘 <strong>일일 과제</strong>를 생성해 드릴게요!');
+          return;
+        }
+        const domainName = STATE.detectedDomain?.label || '목표';
+        const capInfo = STATE.userMaxCapacity ? `(현재 최대 ${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit} 기준 반영) ` : '';
+        const msgMap = {
+          recovery: `컨디션 회복을 위해 <strong>[${domainName}]</strong> ${capInfo}일일 과제를 부담 적은 <strong>회복 모드</strong>로 하향 재설계했습니다.`,
+          standard: `안정적인 페이스를 위한 <strong>[${domainName}]</strong> ${capInfo}<strong>기본 모드</strong> 일일 과제로 설정했습니다.`,
+          deep: `높은 활력과 달성 흐름을 반영해 <strong>[${domainName}]</strong> ${capInfo}<strong>심화 모드</strong> 도전 과제로 업그레이드했습니다!`
+        };
+        appendChatMessage('ai', msgMap[mode]);
+      }
+    }
+
+    function adaptTasksByEmotion() {
+      const { fatigue, tension, vitality, focus } = STATE.emotions;
+      if (fatigue >= 55 || tension >= 55 || STATE.incongruent) {
+        setTaskDifficulty('recovery', true);
+      } else if (vitality >= 58 && focus >= 70) {
+        setTaskDifficulty('deep', true);
+      } else {
+        setTaskDifficulty('standard', true);
+      }
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      const emptyHint = document.getElementById('emptyTaskHint');
+      const tasks = getActiveTaskArray();
+
+      list.innerHTML = '';
+
+      if (tasks.length === 0) {
+        emptyHint.classList.remove('hidden');
+      } else {
+        emptyHint.classList.add('hidden');
+      }
+
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/70 border border-slate-800/80';
+        li.innerHTML = `
+          <label class="flex items-center gap-2 cursor-pointer flex-1">
+            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask(${task.id})"
+              class="rounded text-sky-500 focus:ring-0" />
+            <span class="${task.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(task.text)}</span>
+          </label>
+          <button onclick="deleteTask(${task.id})" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+        `;
+        list.appendChild(li);
+      });
+
+      const doneCount = tasks.filter(t => t.done).length;
+      document.getElementById('taskCountLabel').textContent = `${doneCount} / ${tasks.length} 완료`;
+      syncAchievementUI();
+    }
+
+    function toggleTask(id) {
+      const tasks = getActiveTaskArray();
+      const t = tasks.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      renderTasks();
+      saveGoalsToStorage();
+
+      if (STATE.activeTaskTab === 'daily') {
+        const allDone = STATE.dailyTasks.length > 0 && STATE.dailyTasks.every(x => x.done);
+        if (allDone && STATE.difficulty !== 'deep' && STATE.emotions.vitality >= 50) {
+          appendChatMessage('ai', '오늘의 일일 과제를 빠르게 모두 완료하셨네요! 어제보다 한 걸음 더 성장할 수 있도록 <strong>심화 과제</strong>로 확장해 볼까요?');
+        }
+      }
+    }
+
+    function addCustomTask() {
+      const input = document.getElementById('newTaskInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const tasks = getActiveTaskArray();
+      tasks.push({ id: Date.now(), text, done: false });
+      input.value = '';
+      renderTasks();
+      saveGoalsToStorage();
+    }
+
+    function deleteTask(id) {
+      if (STATE.activeTaskTab === 'weekly') {
+        STATE.weeklyTasks = STATE.weeklyTasks.filter(t => t.id !== id);
+      } else if (STATE.activeTaskTab === 'monthly') {
+        STATE.monthlyTasks = STATE.monthlyTasks.filter(t => t.id !== id);
+      } else {
+        STATE.dailyTasks = STATE.dailyTasks.filter(t => t.id !== id);
+      }
+      renderTasks();
+      saveGoalsToStorage();
+    }
+
+    function getCurrentAchievementPercent() {
+      if (STATE.manualAchievement !== null) return STATE.manualAchievement;
+      if (STATE.dailyTasks.length === 0) return 0;
+      const done = STATE.dailyTasks.filter(t => t.done).length;
+      return Math.round((done / STATE.dailyTasks.length) * 100);
+    }
+
+    function syncAchievementUI() {
+      const pct = getCurrentAchievementPercent();
+      document.getElementById('achievementPercentText').textContent = pct + '%';
+      document.getElementById('achievementSlider').value = pct;
+
+      const badge = document.getElementById('achievementModeBadge');
+      if (STATE.manualAchievement !== null) {
+        badge.textContent = '✏️ 사용자 직접 수정됨';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        badge.textContent = '일일 과제 자동 연동';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700';
+      }
+      updateAllUI();
+    }
+
+    function manualAdjustAchievement(val) {
+      STATE.manualAchievement = Math.max(0, Math.min(100, Number(val)));
+      saveGoalsToStorage();
+      syncAchievementUI();
+    }
+
+    function nudgeAchievement(delta) {
+      const cur = getCurrentAchievementPercent();
+      manualAdjustAchievement(cur + delta);
+    }
+
+    function resetAchievementAuto() {
+      STATE.manualAchievement = null;
+      saveGoalsToStorage();
+      syncAchievementUI();
+    }
+
+    // ==========================================
+    // 9. POMODORO TIMER + LIVE WEBCAM FOCUS TRACKING
+    // ==========================================
+    function setPomodoroPreset(focusMins, restMins) {
+      pausePomodoro();
+      STATE.pomodoro.focusMins = focusMins;
+      STATE.pomodoro.restMins = restMins;
+      STATE.pomodoro.secondsLeft = focusMins * 60;
+      updatePomodoroDisplay();
+      document.getElementById('pomodoroPhaseBadge').textContent = `${focusMins}분 집중 / ${restMins}분 휴식 설정`;
+    }
+
+    function updatePomodoroDisplay() {
+      const m = String(Math.floor(STATE.pomodoro.secondsLeft / 60)).padStart(2, '0');
+      const s = String(STATE.pomodoro.secondsLeft % 60).padStart(2, '0');
+      document.getElementById('pomodoroTimerDisplay').textContent = `${m}:${s}`;
+    }
+
+    async function startPomodoro() {
+      if (STATE.pomodoro.running) return;
+      STATE.pomodoro.running = true;
+      STATE.pomodoro.focusSamples = [STATE.emotions.focus];
+      STATE.pomodoro.lowFocusStreak = 0;
+
+      document.getElementById('pomodoroPhaseBadge').textContent = '🔥 집중 세션 진행 중 (실시간 시선·집중 분석)';
+      document.getElementById('pomodoroPhaseBadge').className = 'px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/20 text-emerald-300';
+      document.getElementById('pomodoroVisionBadge').classList.remove('hidden');
+      document.getElementById('pomoStatusHint').textContent = '웹캠/시뮬레이션으로 실시간 집중도와 피로도를 모니터링하고 있습니다.';
+
+      if (!STATE.webcamActive && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          await startWebcam();
+          if (STATE.webcamActive) {
+            document.getElementById('visionSourceBadge').textContent = '포모도로 연동 웹캠 집중 추적 중';
+          }
+        } catch (e) {}
+      }
+
+      recordTimelinePoint('포모도로 시작');
+
+      STATE.pomodoro.intervalId = setInterval(() => {
+        if (STATE.pomodoro.secondsLeft > 0) {
+          STATE.pomodoro.secondsLeft--;
+          updatePomodoroDisplay();
+          STATE.pomodoro.focusSamples.push(STATE.emotions.focus);
+          const avg = Math.round(STATE.pomodoro.focusSamples.reduce((a, b) => a + b, 0) / STATE.pomodoro.focusSamples.length);
+          document.getElementById('pomoAvgFocus').textContent = avg + '%';
+        } else {
+          pausePomodoro();
+          document.getElementById('pomodoroPhaseBadge').textContent = '🎉 집중 세션 완료! 휴식 시간';
+          recordTimelinePoint('포모도로 완료');
+          appendChatMessage('ai', `포모도로 ${STATE.pomodoro.focusMins}분 집중 세션을 완주하셨습니다! 평균 집중도는 <strong>${document.getElementById('pomoAvgFocus').textContent}</strong>입니다. 잠깐 눈을 쉬어주세요.`);
+        }
+      }, 1000);
+    }
+
+    function pausePomodoro() {
+      STATE.pomodoro.running = false;
+      if (STATE.pomodoro.intervalId) {
+        clearInterval(STATE.pomodoro.intervalId);
+        STATE.pomodoro.intervalId = null;
+      }
+      document.getElementById('pomodoroVisionBadge').classList.add('hidden');
+      document.getElementById('pomodoroPhaseBadge').textContent = '⏸ 일시정지됨';
+    }
+
+    function resetPomodoro() {
+      pausePomodoro();
+      STATE.pomodoro.secondsLeft = STATE.pomodoro.focusMins * 60;
+      STATE.pomodoro.focusSamples = [];
+      STATE.pomodoro.distractCount = 0;
+      document.getElementById('pomoDistractCount').textContent = '0회';
+      document.getElementById('lowFocusAlert').classList.add('hidden');
+      document.getElementById('pomodoroPhaseBadge').textContent = '집중 세션 대기';
+      updatePomodoroDisplay();
+    }
+
+    function dismissLowFocusAlert() {
+      document.getElementById('lowFocusAlert').classList.add('hidden');
+    }
+
+    // ==========================================
+    // 10. INCONGRUENCE DETECTION & SYSTEM PROMPT
+    // ==========================================
+    function detectIncongruence(userText) {
+      const positiveWords = ['괜찮', '할 수 있', '문제없', '다 끝낼', '안 힘들', '거뜬', '최고', '좋아'];
+      const negativeWords = ['힘들', '지치', '피곤', '우울', '불안', '긴장', '포기', '못하겠', '어려워'];
+
+      const isQuestioningSelf = userText.includes('할 수 있을까') || userText.includes('할수있을까');
+      const hasPositive = !isQuestioningSelf && positiveWords.some(w => userText.includes(w));
+      const hasNegative = isQuestioningSelf || negativeWords.some(w => userText.includes(w));
+
+      const facialNegative = STATE.valence < -0.15 || STATE.emotions.fatigue >= 55 || STATE.emotions.tension >= 55;
+      const facialPositive = STATE.valence > 0.2 && STATE.emotions.vitality >= 55;
+
+      let isIncongruent = false;
+      let reason = '비언어적 표정(Valence)과 사용자 발화 텍스트의 정서 방향이 조화를 이루고 있습니다.';
+
+      if (facialNegative && hasPositive) {
+        isIncongruent = true;
+        reason = `표정 데이터는 지침/긴장(Valence ${STATE.valence.toFixed(2)}, 피로 ${STATE.emotions.fatigue}%)을 보이나 텍스트로 무리한 긍정("${userText}")을 입력하여 정서 불일치가 감지되었습니다.`;
+      } else if (facialPositive && hasNegative) {
+        isIncongruent = true;
+        reason = `표정 데이터는 활력(Valence +${STATE.valence.toFixed(2)}) 상태이나 텍스트로 자신감 저하·부정 표현을 입력하여 언어-비언어 불일치가 감지되었습니다.`;
+      }
+
+      STATE.incongruent = isIncongruent;
+      const card = document.getElementById('incongruenceCard');
+      const badge = document.getElementById('incongruenceBadge');
+      const desc = document.getElementById('incongruenceDesc');
+
+      if (isIncongruent) {
+        card.className = 'rounded-xl p-3 bg-amber-950/40 border border-amber-500/60 flex flex-wrap items-center justify-between gap-2 transition-all';
+        badge.textContent = '⚠️ 언어-비언어 불일치 감지 (Incongruent)';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-300 border border-amber-500/40';
+        desc.textContent = reason;
+      } else {
+        card.className = 'rounded-xl p-3 bg-slate-900/90 border border-slate-700 flex flex-wrap items-center justify-between gap-2 transition-all';
+        badge.textContent = '정상 동기화 (Congruent)';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        desc.textContent = reason;
+      }
+
+      updateAllUI();
+      return isIncongruent;
+    }
+
+    function runIncongruenceDemo() {
+      applyEmotionPreset('fatigue');
+      sendSuggestedChat('나 완전 괜찮아, 오늘 분량 끝까지 다 할 수 있어');
+    }
+
+    function buildDynamicSystemPrompt() {
+      const finalGoal = document.getElementById('bigGoalInput')?.value.trim() || '(미입력)';
+      const stepGoal = document.getElementById('smallGoalInput')?.value.trim() || '(미입력)';
+      const domainLabel = STATE.detectedDomain ? STATE.detectedDomain.label : '미분류';
+      const dayNum = getGoalDayNumber();
+      const dayStr = dayNum !== null ? `${dayNum}일차 (시작일: ${STATE.goalStartDate})` : '미설정 (목표 입력 대기)';
+      const ach = getCurrentAchievementPercent();
+      const y = STATE.yesterday;
+      const vDelta = (STATE.valence - y.avgValence).toFixed(2);
+      const fDelta = STATE.emotions.focus - y.avgFocus;
+      const capStr = STATE.userMaxCapacity ? `${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit}` : '미입력';
+      const currentTasksStr = STATE.dailyTasks.length > 0
+        ? STATE.dailyTasks.map((t, i) => `${i + 1}. ${t.text}`).join(' | ')
+        : '(생성된 일일 과제 없음)';
+
+      return `[SYSTEM PROMPT - MULTIMODAL AFFECTIVE GOAL COACH]
+역할: 사용자의 발화 내용(현재 수행 한계치·질문·고민), '어제의 나' 대비 정서·집중 변화, 정서 회복탄력성, 현재 배정된 일일 과제를 통합 분석해 맞춤형 코칭을 제공하는 감성 코치.
+윤리원칙: 생체 데이터는 온디바이스 처리되며, 본 응답은 전문 의료·심리 상담을 대체하지 않음.
+
+[실시간 컨텍스트 변수 주입]
+- 최종 목표: "${finalGoal}" | 단계 목표: "${stepGoal}" (분야: ${domainLabel}, 진행: ${dayStr})
+- 사용자 현재 최대 수행 능력치: ${capStr}
+- 현재 배정된 일일 과제: ${currentTasksStr}
+- Russell 2D 정서 좌표: Valence=${STATE.valence.toFixed(2)}, Arousal=${STATE.arousal.toFixed(2)}
+- 어제의 나 대비 성장 비교: Valence 변화=${Number(vDelta) >= 0 ? '+' : ''}${vDelta} (어제 ${y.avgValence}), 집중도 변화=${fDelta >= 0 ? '+' : ''}${fDelta}% (어제 ${y.avgFocus}%), 달성도=${ach}% (어제 ${y.achievement}%)
+- 정서 회복탄력성 지표: ${STATE.resilience.score}점 (어제 ${y.resilienceScore}점 대비 ${STATE.resilience.score - y.resilienceScore >= 0 ? '+' : ''}${STATE.resilience.score - y.resilienceScore}점)
+- 언어-비언어 불일치(Incongruence): ${STATE.incongruent ? 'TRUE' : 'FALSE'} | 현재 난이도: ${STATE.difficulty.toUpperCase()}
+
+[조건부 응답 규칙]
+1. 사용자의 최신 질문과 발화 내용(예: 현재 최대 수행 한계치, 자신감 부족 질문 등)에 반드시 직접적으로 먼저 답변한다.
+2. 현재 배정된 일일 과제가 사용자의 실제 능력치보다 높다면 과제를 현실적으로 하향 재조정했음을 안내하고 점진적 성장 전략을 제시한다.`;
+    }
+
+    function togglePromptViewer() {
+      const box = document.getElementById('promptViewerBox');
+      const chev = document.getElementById('promptChevron');
+      box.classList.toggle('hidden');
+      chev.textContent = box.classList.contains('hidden') ? '▼' : '▲';
+      updateSystemPromptViewer();
+    }
+
+    function updateSystemPromptViewer() {
+      const box = document.getElementById('promptViewerBox');
+      if (box) box.textContent = buildDynamicSystemPrompt();
+    }
+
+    // ==========================================
+    // 11. AI COACH CHATBOT & CAPACITY RECALIBRATION
+    // ==========================================
+    function sendSuggestedChat(text) {
+      document.getElementById('chatInput').value = text;
+      handleSendChat();
+    }
+
+    async function handleSendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      appendChatMessage('user', escapeHtml(text));
+
+      // 1) Check Weekly/Monthly approval intent
+      const agreeKeywords = ['네', '응', '찬성', '좋아', '만들어', '내줘', '부탁', '그래', 'yes', 'ok'];
+      const declineKeywords = ['아니', '괜찮', '일일만', '필요없', 'no'];
+      if (STATE.awaitingWeeklyMonthlyApproval) {
+        if (agreeKeywords.some(k => text.toLowerCase().includes(k))) {
+          await acceptWeeklyMonthlyTasks();
+          return;
+        }
+        if (declineKeywords.some(k => text.toLowerCase().includes(k))) {
+          declineWeeklyMonthlyTasks();
+          return;
+        }
+      }
+
+      // 2) Check if user stated their current max capacity (e.g. "5개가 최대인데 할 수 있을까?")
+      const extractedCap = extractUserCapacityFromText(text);
+      let capacityUpdated = false;
+      if (extractedCap) {
+        STATE.userMaxCapacity = extractedCap;
+        capacityUpdated = true;
+        const finalGoal = document.getElementById('bigGoalInput').value.trim();
+        const stepGoal = document.getElementById('smallGoalInput').value.trim();
+        if (finalGoal || stepGoal) {
+          const dayNum = getGoalDayNumber() || 1;
+          STATE.dailyTasks = buildDomainTailoredDailyTasks(finalGoal, stepGoal, STATE.difficulty, dayNum, STATE.variationSeed);
+          STATE.manualAchievement = null;
+          renderTasks();
+        }
+        saveGoalsToStorage();
+        recordTimelinePoint(`기준치 보정 (${extractedCap.value}${extractedCap.unit})`);
+      }
+
+      const isIncongruent = detectIncongruence(text);
+      if (!capacityUpdated) {
+        recordTimelinePoint(isIncongruent ? '불일치 감지' : 'AI 대화');
+      }
+
+      const typingId = 'typing-' + Date.now();
+      appendChatMessage('ai', '<span class="text-slate-400 animate-pulse">말씀하신 내용과 목표·표정 좌표를 함께 분석해 맞춤 답변을 준비하고 있습니다...</span>', typingId);
+
+      try {
+        let replyHtml = '';
+        if (!STATE.demoMode && STATE.apiKey) {
+          replyHtml = await callGeminiApi(text, capacityUpdated);
+        } else {
+          await new Promise(r => setTimeout(r, 400));
+          replyHtml = generateSmartDemoReply(text, isIncongruent, capacityUpdated);
+        }
+
+        const el = document.getElementById(typingId);
+        if (el) el.remove();
+        appendChatMessage('ai', replyHtml);
+      } catch (err) {
+        const el = document.getElementById(typingId);
+        if (el) el.remove();
+        appendChatMessage('ai', `<span class="text-amber-300">[API 연결 안내] ${escapeHtml(err.message)} — 데모 엔진 응답으로 전환합니다.</span><br/>` + generateSmartDemoReply(text, isIncongruent, capacityUpdated));
+      }
+    }
+
+    async function generateDailyTasksViaGemini(finalGoal, stepGoal, mode, dayNum, previousTasks = []) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(STATE.apiKey)}`;
+        const modeDesc = mode === 'recovery' ? '회복 모드(부담 최소화, 저강도)' : (mode === 'deep' ? '심화 모드(고강도 도전)' : '기본 모드(표준 루틴)');
+        const capClause = STATE.userMaxCapacity ? `사용자의 현재 1회 최대 수행 가능치는 ${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit}이므로 절대 이 수치를 초과해 무리하지 않도록 최대치의 60~70% 수준으로 분할 세트를 구성하세요.` : '';
+        const prevClause = previousTasks.length > 0 ? `이전에 준 과제(${previousTasks.join(' / ')})와는 중복되지 않는 새로운 구성으로 만들어 주세요.` : '';
+        const prompt = `사용자의 최종 목표: "${finalGoal}", 단계 목표: "${stepGoal}", 현재 목표 진행 ${dayNum}일차, 컨디션 난이도: ${modeDesc}.
+${capClause}
+이 목표의 분야에 딱 맞는 구체적이고 실천 가능한 오늘의 일일 과제 3가지를 JSON 배열로만 반환하세요.
+${prevClause}
+형식: ["[${mode === 'recovery' ? '회복' : mode === 'deep' ? '심화' : '기본'}·${dayNum}일차] ...", "...", "..."]`;
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: 350 }
+          })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const arrMatch = raw.match(/\[[\s\S]*\]/);
+        if (!arrMatch) return null;
+        const parsed = JSON.parse(arrMatch[0]);
+        if (!Array.isArray(parsed) || parsed.length === 0) return null;
+        const baseId = Date.now();
+        return parsed.slice(0, 4).map((t, i) => ({ id: baseId + i + 1, text: String(t), done: false }));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function generateWeeklyMonthlyViaGemini(finalGoal, stepGoal) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(STATE.apiKey)}`;
+      const capClause = STATE.userMaxCapacity ? `사용자 현재 최대치(${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit})에서 시작해 점진적으로 성장하도록 설계하세요.` : '';
+      const prompt = `사용자의 최종 목표: "${finalGoal}", 단계 목표: "${stepGoal}". ${capClause}
+이 목표의 실제 분야와 특성을 반영한 주차별(1~4주차) 주간 과제 4개와 월별(1~3개월차) 월간 과제 3개를 JSON 형식으로만 반환해 주세요.
+형식: {"weekly": ["[1주차] ...", "[2주차] ...", "[3주차] ...", "[4주차] ..."], "monthly": ["[1개월차] ...", "[2개월차] ...", "[3개월차] ..."]}`;
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 450 }
+        })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) return null;
+      const parsed = JSON.parse(jsonMatch[0]);
+      const baseId = Date.now() + 200;
+      return {
+        weekly: (parsed.weekly || []).map((t, i) => ({ id: baseId + i, text: t, done: false })),
+        monthly: (parsed.monthly || []).map((t, i) => ({ id: baseId + 20 + i, text: t, done: false }))
+      };
+    }
+
+    async function callGeminiApi(userText, capacityUpdated = false) {
+      const sysPrompt = buildDynamicSystemPrompt();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(STATE.apiKey)}`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 420 }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Gemini API 오류 (${response.status})`);
+      }
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '응답을 생성하지 못했습니다.';
+
+      if (!capacityUpdated) {
+        if (STATE.incongruent || STATE.emotions.fatigue >= 60 || STATE.emotions.tension >= 60) {
+          await setTaskDifficulty('recovery', false);
+        } else if (STATE.emotions.vitality >= 60 && (userText.includes('끝냈') || userText.includes('최고'))) {
+          await setTaskDifficulty('deep', false);
+        }
+      }
+
+      const capBanner = capacityUpdated && STATE.userMaxCapacity
+        ? `<div class="mt-2 p-2 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-[11px] text-cyan-200">✅ 현재 최대치(<strong>${STATE.userMaxCapacity.value}${STATE.userMaxCapacity.unit}</strong>)를 반영해 좌측 일일 과제를 즉시 현실적인 분량으로 재조정했습니다!</div>`
+        : '';
+
+      return escapeHtml(rawText).replace(/\n/g, '<br/>') + capBanner;
+    }
+
+    function generateSmartDemoReply(userText, isIncongruent, capacityUpdated = false) {
+      const finalGoal = document.getElementById('bigGoalInput').value.trim();
+      const stepGoal = document.getElementById('smallGoalInput').value.trim();
+      const goalTitle = finalGoal || stepGoal || '목표';
+      const dayNum = getGoalDayNumber();
+      const domain = STATE.detectedDomain || { key: 'general', label: '목표' };
+      const dayPrefix = dayNum !== null ? `<strong>[${domain.label}]</strong> 도전 <strong>${dayNum}일차</strong>, ` : '';
+
+      // 1) User stated their actual current max capacity (e.g., "나는 지금 한 번에 5개가 최대인데 할 수 있을까?")
+      if (capacityUpdated && STATE.userMaxCapacity) {
+        const cap = STATE.userMaxCapacity;
+        const safePerSet = Math.max(1, Math.round(cap.value * 0.65));
+        const adjustedTaskLine = STATE.dailyTasks[0] ? escapeHtml(STATE.dailyTasks[0].text) : `${safePerSet}${cap.unit} × 4세트`;
+
+        if (domain.key === 'fitness') {
+          return `💪 <strong>충분히 해내실 수 있습니다!</strong> 지금 한 번에 <strong>최대 ${cap.value}${cap.unit}</strong>까지 가능하시다면, 처음부터 8개씩 4세트를 하는 건 자세가 무너지고 금방 지칠 수 있어서 오히려 비효율적이에요.<br/><br/>
+          그래서 방금 말씀해 주신 <strong>현재 최대 ${cap.value}${cap.unit}</strong> 기준에 맞춰, 좌측 <strong>오늘의 일일 과제</strong>를 최대치의 약 65% 수준인 <strong>${safePerSet}${cap.unit} × 4세트(휴식 90초)</strong>로 즉시 재조정했습니다!<br/>
+          <span class="text-cyan-300 text-[11px]">• 조정된 루틴: ${adjustedTaskLine}</span><br/><br/>
+          처음에는 한 번에 많이 하려기보다 <strong>여유 있는 개수를 여러 세트로 나누어 누적 볼륨을 쌓고</strong>, 마지막 세트만 무릎을 대고 천천히 내려가는 방식으로 자극을 주면 <strong>"${escapeHtml(goalTitle)}"</strong>까지 안전하게 도달할 수 있어요!`;
+        }
+
+        return `🎯 <strong>당연히 할 수 있습니다!</strong> 현재 한 번에 <strong>${cap.value}${cap.unit}</strong>가 최대라면, 그 기준에서 출발하는 것이 가장 정확하고 오래 가는 방법이에요.<br/><br/>
+        말씀해 주신 <strong>${cap.value}${cap.unit}</strong> 기준에 맞춰 좌측 <strong>오늘의 일일 과제</strong> 분량을 즉시 현실적으로 재조정했습니다. 오늘 제시된 분량부터 가볍게 완주하며 감각을 끌어올려 봐요!`;
+      }
+
+      // 2) Self-doubt or asking if they can succeed ("할 수 있을까?", "막막해", "자신 없어", "포기")
+      const selfDoubtKeywords = ['할 수 있을까', '할수있을까', '가능할까', '자신 없', '자신없', '막막', '못할 것 같', '포기', '무리일까'];
+      if (selfDoubtKeywords.some(k => userText.includes(k))) {
+        const tipByDomain = {
+          fitness: '근력은 한 번에 한계까지 몰아붙일 때보다, <strong>최대 개수의 60~70%만 정자세로 여러 세트 반복</strong>할 때 가장 빠르게 늡니다. 오늘 배정된 세트만 완주해도 이미 어제보다 강해지고 있어요!',
+          gaming: '티어 상승은 연승 한 번보다 <strong>연패를 끊는 멘탈 관리와 1판 복기</strong>에서 갈립니다. 오늘 목표한 판수만 집중해서 채워보세요!',
+          study: '처음부터 전체 범위를 완벽히 외우려 하면 누구나 막막해집니다. <strong>오늘 배정된 1개 챕터와 오답 3개</strong>만 확실히 내 것으로 만들면 합격선에 충분히 닿을 수 있어요!',
+          maker: '완성된 결과물 전체를 보면 막막하지만, <strong>오늘 구현할 작은 기능 1단위</strong>만 동작하게 만들면 어느새 프로젝트가 완성됩니다.',
+          general: '최종 목표 전체를 한 번에 보지 말고, 오늘 1일차에 배정된 가장 작은 실행 1가지만 체크해 보세요.'
+        };
+        return `🌱 <strong>충분히 해낼 수 있어요!</strong> <em>"${escapeHtml(userText)}"</em>라고 고민하시는 건 그만큼 <strong>"${escapeHtml(goalTitle)}"</strong>을(를) 진심으로 잘 해내고 싶다는 뜻이기도 해요.<br/><br/>
+        ${tipByDomain[domain.key] || tipByDomain.general}<br/>
+        혹시 현재 일일 과제가 조금 버겁게 느껴지신다면 지금 본인의 최대 수행 가능치(예: <em>"5개가 최대야"</em>)를 알려주시거나 <strong>🌿 회복 모드</strong>로 낮춰서 가볍게 시작해 볼까요?`;
+      }
+
+      // 3) Language-Nonverbal Incongruence
+      if (isIncongruent) {
+        setTaskDifficulty('recovery', false);
+        return `⚠️ <strong>[언어-비언어 불일치 감지]</strong> ${dayPrefix}말씀으로는 <em>"${escapeHtml(userText)}"</em>라고 하셨지만, 웹캠 표정 좌표에서는 피로도와 긴장(Valence ${STATE.valence.toFixed(2)}, 피로 ${STATE.emotions.fatigue}%)이 포착되었어요.<br/><br/>
+        억지로 무리하면 오히려 번아웃이 올 수 있어요. 좌측 <strong>${domain.label}</strong> 일일 과제를 부담 적은 <strong>🌿 회복 모드</strong>로 자동 하향 조정했습니다!`;
+      }
+
+      // 4) High Fatigue / Tension or explicitly tired text
+      const tiredKeywords = ['힘들', '지치', '피곤', '어려워', '벅차', '너무 많', '무리'];
+      if (STATE.emotions.fatigue >= 60 || STATE.emotions.tension >= 60 || tiredKeywords.some(k => userText.includes(k))) {
+        setTaskDifficulty('recovery', false);
+        return `🧸 <strong>[다독임형 코칭]</strong> ${dayPrefix}<em>"${escapeHtml(userText)}"</em>라고 느끼실 만큼 지금 부담과 피로가 쌓여 있는 상태네요. 정서 회복탄력성(<strong>${STATE.resilience.score}점</strong>)을 지키는 것이 무엇보다 우선입니다.<br/><br/>
+        오늘 일일 과제를 부담이 훨씬 적은 <strong>🌿 회복 모드</strong>로 자동 하향 재설계했습니다! 무리하지 말고 가벼운 분량만 소화한 뒤 휴식해 주세요.`;
+      }
+
+      // 5) High Vitality / Completion
+      const successKeywords = ['끝냈', '완료', '다 했', '다했', '최고', '성공', '거뜬'];
+      if (STATE.emotions.vitality >= 58 || successKeywords.some(k => userText.includes(k))) {
+        setTaskDifficulty('deep', false);
+        return `🚀 <strong>[페이스메이커형 도전 제안]</strong> ${dayPrefix}<em>"${escapeHtml(userText)}"</em> — 활력(${STATE.emotions.vitality}%)과 집중도(${STATE.emotions.focus}%)가 모두 최고조네요!<br/><br/>
+        어제보다 한 걸음 더 성장할 수 있도록 좌측 <strong>${domain.label}</strong> 일일 과제를 <strong>🔥 심화 모드</strong>로 업그레이드했습니다!`;
+      }
+
+      // 6) General conversational reply that directly references userText & domain
+      const actionGuide = domain.key === 'fitness'
+        ? '세트 간 90초 휴식을 지키며 오늘 배정된 <strong>일일 운동 루틴</strong>을 한 세트씩 차근차근 완수해 보세요!'
+        : '오늘 배정된 <strong>일일 과제</strong>를 하나씩 체크하며 페이스를 이어가 보세요!';
+
+      return `🌱 <strong>[격려형 페이스메이커]</strong> ${dayPrefix}말씀하신 <em>"${escapeHtml(userText)}"</em> 내용을 반영해 현재 흐름을 살펴보았어요.<br/><br/>
+      현재 정서 좌표(Valence ${STATE.valence >= 0 ? '+' : ''}${STATE.valence.toFixed(2)})가 안정적이고 회복탄력성도 <strong>${STATE.resilience.score}점</strong>으로 잘 유지되고 있습니다. ${actionGuide}`;
+    }
+
+    function appendChatMessage(sender, htmlContent, elementId = null) {
+      const container = document.getElementById('chatContainer');
+      const wrapper = document.createElement('div');
+      if (elementId) wrapper.id = elementId;
+
+      if (sender === 'user') {
+        wrapper.className = 'flex items-start justify-end gap-2';
+        wrapper.innerHTML = `
+          <div class="bg-sky-600 text-white rounded-2xl rounded-tr-none px-3.5 py-2 text-xs leading-relaxed max-w-[82%]">
+            ${htmlContent}
+          </div>
+        `;
+      } else {
+        const persona = document.getElementById('personaBadge').textContent;
+        wrapper.className = 'flex items-start gap-2.5';
+        wrapper.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-sky-600 flex items-center justify-center text-xs font-bold text-white shrink-0">AI</div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none px-3.5 py-2.5 text-xs text-slate-200 leading-relaxed max-w-[88%]">
+            <div class="text-[11px] font-semibold text-sky-400 mb-1">${persona}</div>
+            ${htmlContent}
+          </div>
+        `;
+      }
+
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ==========================================
+    // 12. EMOTION-ADAPTIVE TOOLS & DIARY
+    // ==========================================
+    function triggerTool(toolType) {
+      const box = document.getElementById('toolOutputBox');
+      box.classList.remove('hidden');
+      const { fatigue, tension } = STATE.emotions;
+      const ach = getCurrentAchievementPercent();
+      const dayNum = getGoalDayNumber();
+      const dayText = dayNum !== null ? `목표 ${dayNum}일차 기준, ` : '';
+
+      if (toolType === 'curriculum') {
+        STATE.variationSeed = (STATE.variationSeed || 0) + 1;
+        adaptTasksByEmotion();
+        box.innerHTML = `
+          <div class="font-bold text-sky-300 mb-1">📋 목표 분야·정서 맞춤형 일일 과제 재설계 완료</div>
+          <p class="text-slate-300">${dayText}목표 분야(<strong>${STATE.detectedDomain?.label || '맞춤형 목표'}</strong>), 표정 좌표(Valence ${STATE.valence.toFixed(2)}), 달성도(${ach}%)를 반영해 새로운 변형 일일 과제를 적용했습니다.</p>
+        `;
+      } else if (toolType === 'bgm') {
+        const isTired = fatigue >= 55 || tension >= 55;
+        const tracks = isTired
+          ? ['1. Max Richter - On the Nature of Daylight (심박 안정·이완)', '2. 백예린 - Square (2017) (부드러운 정서 환기)', '3. Lo-Fi Rain & Warm Piano 432Hz']
+          : ['1. Lauv - Paris in the Rain (긍정 에너지 유지)', '2. Coldplay - Viva La Vida (활력·도전 동기 부여)', '3. Alpha Wave 10Hz Deep Focus Synth'];
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-purple-300">🎧 ${isTired ? '이완·회복용 사운드 테라피 추천' : '몰입·활력 확장 BGM 추천'}</span>
+            <button onclick="toggleAmbientSound()" id="ambientPlayBtn" class="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-medium">
+              🔊 백색소음/힐링톤 재생
+            </button>
+          </div>
+          <ul class="space-y-1 text-slate-300">${tracks.map(t => `<li>${t}</li>`).join('')}</ul>
+        `;
+        recordTimelinePoint('BGM 추천');
+      } else if (toolType === 'tomorrow') {
+        const nextMode = fatigue >= 60 ? '🌿 회복 모드' : (ach >= 80 ? '🔥 심화 모드' : '📘 기본 모드');
+        const nextDayMsg = dayNum !== null ? `내일(<strong>${dayNum + 1}일차</strong>)은` : '내일은';
+        box.innerHTML = `
+          <div class="font-bold text-emerald-300 mb-1">📅 내일의 과제 예고 브리핑</div>
+          <p class="text-slate-300 leading-relaxed">
+            어제 달성도(${STATE.yesterday.achievement}%) 대비 오늘 달성도 <strong>${ach}%</strong>와 정서 회복탄력성(<strong>${STATE.resilience.score}점</strong>)을 분석한 결과, ${nextDayMsg} <strong>${nextMode}</strong>로 새로운 ${STATE.detectedDomain?.label || '목표'} 일일 과제를 진행하는 것이 가장 이상적입니다!
+          </p>
+        `;
+      } else if (toolType === 'encourage') {
+        const msg = fatigue >= 55
+          ? `"${dayText}오늘 많이 지쳤는데도 포기하지 않고 자리에 앉아 있는 것만으로도 이미 어제보다 한 걸음 나아갔어요. 회복탄력성 ${STATE.resilience.score}점의 저력을 믿으세요!"`
+          : `"${dayText}어제 평균 집중도(${STATE.yesterday.avgFocus}%)를 뛰어넘는 안정된 페이스가 돋보입니다! 지금의 작은 반복이 모여 최종 목표를 완성할 거예요."`;
+        box.innerHTML = `
+          <div class="font-bold text-amber-300 mb-1">💌 오늘의 맞춤형 격려 메시지</div>
+          <p class="text-slate-200 italic leading-relaxed">${msg}</p>
+        `;
+        STATE.valence = Math.min(1, Number((STATE.valence + 0.08).toFixed(2)));
+        updateResilienceTracker();
+        updateAllUI();
+        recordTimelinePoint('격려 메시지');
+      } else if (toolType === 'breathing') {
+        box.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-cyan-300 mb-1">🌬️ 4-7-8 심박 안정 호흡 가이드 (1분 리프레시)</div>
+              <p id="breathInstruction" class="text-slate-300">원형 가이드에 맞춰 천천히 호흡하세요: <strong>4초 들이마시기 → 7초 멈춤 → 8초 내쉬기</strong></p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div id="breathCircle" class="breathing-circle w-12 h-12 rounded-full bg-cyan-500/30 border-2 border-cyan-400 flex items-center justify-center text-[11px] font-bold text-white">
+                호흡
+              </div>
+              <button onclick="completeBreathingSession()" class="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-semibold">
+                완료 반영
+              </button>
+            </div>
+          </div>
+        `;
+        startBreathingAnimation();
+      }
+    }
+
+    function startBreathingAnimation() {
+      const circle = document.getElementById('breathCircle');
+      const inst = document.getElementById('breathInstruction');
+      if (!circle) return;
+      let step = 0;
+      const phases = [
+        { label: '들이마시기', scale: 'scale(1.25)', text: '코로 천천히 숨을 들이마십니다 (4초)...' },
+        { label: '멈춤', scale: 'scale(1.25)', text: '숨을 잠시 편안하게 머금습니다 (7초)...' },
+        { label: '내쉬기', scale: 'scale(0.9)', text: '입으로 길게 숨을 내쉬며 긴장을 비웁니다 (8초)...' }
+      ];
+      const runPhase = () => {
+        if (!document.getElementById('breathCircle')) return;
+        const p = phases[step % 3];
+        circle.textContent = p.label;
+        circle.style.transform = p.scale;
+        if (inst) inst.innerHTML = `<strong>${p.text}</strong>`;
+        step++;
+      };
+      runPhase();
+      if (window._breathTimer) clearInterval(window._breathTimer);
+      window._breathTimer = setInterval(runPhase, 3500);
+    }
+
+    function completeBreathingSession() {
+      if (window._breathTimer) clearInterval(window._breathTimer);
+      const newTension = Math.max(8, STATE.emotions.tension - 25);
+      const newFatigue = Math.max(10, STATE.emotions.fatigue - 18);
+      const newCalm = Math.min(92, STATE.emotions.calm + 20);
+      updateAffectiveMetrics({
+        ...STATE.emotions,
+        tension: newTension,
+        fatigue: newFatigue,
+        calm: newCalm
+      }, true);
+      recordTimelinePoint('호흡 가이드 후');
+      const recInfo = STATE.resilience.lastRecoverySec !== null
+        ? ` (부정 정서 복귀 시간: ${STATE.resilience.lastRecoverySec}초 · 회복탄력성 ${STATE.resilience.score}점 달성!)`
+        : ` (회복탄력성 ${STATE.resilience.score}점)`;
+      document.getElementById('toolOutputBox').innerHTML =
+        `<div class="text-emerald-300 font-semibold">✅ 호흡 가이드 완료! 긴장도가 완화되고 정서 좌표(Valence ${STATE.valence >= 0 ? '+' : ''}${STATE.valence.toFixed(2)})가 안정 방향으로 이동했습니다${recInfo}</div>`;
+    }
+
+    function toggleAmbientSound() {
+      const btn = document.getElementById('ambientPlayBtn');
+      if (STATE.oscillatorNodes) {
+        STATE.oscillatorNodes.forEach(o => { try { o.stop(); } catch(e){} });
+        STATE.oscillatorNodes = null;
+        if (btn) btn.textContent = '🔊 백색소음/힐링톤 재생';
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!STATE.audioCtx) STATE.audioCtx = new AudioCtx();
+        const gain = STATE.audioCtx.createGain();
+        gain.gain.value = 0.03;
+        gain.connect(STATE.audioCtx.destination);
+
+        const osc1 = STATE.audioCtx.createOscillator();
+        const osc2 = STATE.audioCtx.createOscillator();
+        osc1.type = 'sine'; osc1.frequency.value = 216;
+        osc2.type = 'sine'; osc2.frequency.value = 324;
+        osc1.connect(gain); osc2.connect(gain);
+        osc1.start(); osc2.start();
+        STATE.oscillatorNodes = [osc1, osc2];
+        if (btn) btn.textContent = '⏹ 사운드 정지';
+      } catch (e) {
+        alert('브라우저 오디오 재생이 차단되었습니다.');
+      }
+    }
+
+    function saveUserDiary() {
+      const textarea = document.getElementById('diaryTextarea');
+      const content = textarea.value.trim();
+      if (!content) {
+        alert('일기 내용을 직접 입력한 뒤 저장해 주세요!');
+        return;
+      }
+      const now = new Date();
+      const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const dayNum = getGoalDayNumber();
+      const entry = {
+        id: Date.now(),
+        time: timeStr,
+        dayTag: dayNum !== null ? `${dayNum}일차` : '',
+        state: document.getElementById('detectedStateText').textContent,
+        valence: STATE.valence.toFixed(2),
+        resilience: STATE.resilience.score,
+        achievement: getCurrentAchievementPercent(),
+        content
+      };
+      STATE.diaryEntries.unshift(entry);
+      localStorage.setItem('affective_diaries', JSON.stringify(STATE.diaryEntries));
+      textarea.value = '';
+      renderDiaryList();
+      recordTimelinePoint('일기 기록');
+    }
+
+    function renderDiaryList() {
+      const list = document.getElementById('savedDiaryList');
+      list.innerHTML = '';
+      STATE.diaryEntries.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-2 rounded-lg bg-slate-950/90 border border-slate-800 text-[11px]';
+        const dayBadge = item.dayTag ? ` · <span class="text-amber-300 font-semibold">${escapeHtml(item.dayTag)}</span>` : '';
+        const resBadge = item.resilience ? ` · 회복탄력성 ${item.resilience}점` : '';
+        div.innerHTML = `
+          <div class="flex justify-between text-slate-400 mb-0.5">
+            <span>🕒 ${item.time}${dayBadge} · ${escapeHtml(item.state)} (V ${item.valence}${resBadge})</span>
+            <span class="text-sky-400 font-semibold">달성도 ${item.achievement}%</span>
+          </div>
+          <div class="text-slate-200">${escapeHtml(item.content)}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // ==========================================
+    // 13. EMOTION & FOCUS TIMELINE (CHART.JS)
+    // ==========================================
+    let timelineChartInstance = null;
+
+    function initTimelineChart() {
+      const ctx = document.getElementById('timelineChart').getContext('2d');
+      timelineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: STATE.timeline.labels,
+          datasets: [
+            {
+              label: 'Valence (긍정 ↔ 부정)',
+              data: STATE.timeline.valence,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4
+            },
+            {
+              label: 'Arousal (각성 ↔ 이완)',
+              data: STATE.timeline.arousal,
+              borderColor: '#34d399',
+              borderDash: [5, 4],
+              tension: 0.35,
+              pointRadius: 4
+            },
+            {
+              label: '집중도 정규화 (-1 ~ +1)',
+              data: STATE.timeline.focus,
+              borderColor: '#c084fc',
+              tension: 0.35,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              min: -1.0,
+              max: 1.0,
+              grid: { color: 'rgba(51, 65, 85, 0.4)' },
+              ticks: { color: '#94a3b8', font: { size: 10 } }
+            },
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: { color: '#94a3b8', font: { size: 10 } }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function recordTimelinePoint(eventTag = '') {
+      const now = new Date();
+      const ts = `${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const label = eventTag ? `${eventTag} (${ts})` : ts;
+      const normFocus = Number(((STATE.emotions.focus - 50) / 50).toFixed(2));
+
+      STATE.timeline.labels.push(label);
+      STATE.timeline.valence.push(STATE.valence);
+      STATE.timeline.arousal.push(STATE.arousal);
+      STATE.timeline.focus.push(normFocus);
+
+      if (STATE.timeline.labels.length > 15) {
+        STATE.timeline.labels.shift();
+        STATE.timeline.valence.shift();
+        STATE.timeline.arousal.shift();
+        STATE.timeline.focus.shift();
+      }
+      if (timelineChartInstance) timelineChartInstance.update();
+    }
+
+    function resetTimeline() {
+      STATE.timeline.labels = [];
+      STATE.timeline.valence = [];
+      STATE.timeline.arousal = [];
+      STATE.timeline.focus = [];
+      recordTimelinePoint('초기화');
+    }
+
+    function exportTimelineCSV() {
+      let csv = 'Time_Event,Valence,Arousal,Normalized_Focus,Resilience_Score\n';
+      for (let i = 0; i < STATE.timeline.labels.length; i++) {
+        csv += `"${STATE.timeline.labels[i]}",${STATE.timeline.valence[i]},${STATE.timeline.arousal[i]},${STATE.timeline.focus[i]},${STATE.resilience.score}\n`;
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'affective_loop_timeline.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
